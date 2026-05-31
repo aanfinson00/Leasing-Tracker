@@ -9,7 +9,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
 import type { Deal, Scenario, UwAssumption } from '../../types';
-import { GlcpCompareCard } from './GlcpCompareCard';
+import { AddFromGlcpButton } from './AddFromGlcpButton';
 import type {
   Globals,
   ScenarioInputs,
@@ -44,10 +44,13 @@ interface Props {
   onSaveScenario: (s: Scenario) => void;
   onDeleteScenario: (id: string) => void;
   onToast: (msg: string) => void;
-  /** 2H25 Reval UW assumption rows (GLCP). Optional — when present and
-   * a row matches the selected deal, the GlcpCompareCard renders above
-   * the scenario panels. */
+  /** 2H25 Reval UW assumption rows. Drives the "+ from Reval UW"
+   * picker; user explicitly loads a row as a scenario to compare. */
   uwAssumptions?: UwAssumption[];
+  /** Called when the user picks a Reval UW row from the picker. The
+   * caller builds a Scenario from it (similar to onNewScenario but
+   * with prefilled inputs). */
+  onNewScenarioFromGlcp?: (deal: Deal, uw: UwAssumption) => void;
 }
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -69,6 +72,7 @@ export function UnderwriteView({
   onDeleteScenario,
   onToast,
   uwAssumptions,
+  onNewScenarioFromGlcp,
 }: Props) {
   const selectedDeal = useMemo(
     () => deals.find((d) => d.id === selectedDealId) ?? null,
@@ -206,18 +210,29 @@ export function UnderwriteView({
       {!selectedDeal ? (
         <EmptyDealState />
       ) : scenarios.length === 0 ? (
-        <>
-          {/* GLCP compare shows even before scenarios exist — gives the
-              user the reference targets to anchor their first scenario. */}
-          {uwAssumptions && (
-            <GlcpCompareCard deal={selectedDeal} uwAssumptions={uwAssumptions} />
-          )}
-          <EmptyScenarioState dealName={selectedDeal.dealName} onNew={() => onNewScenario(selectedDeal)} />
-        </>
+        <EmptyScenarioState
+          dealName={selectedDeal.dealName}
+          onNew={() => onNewScenario(selectedDeal)}
+          extraAction={
+            uwAssumptions && onNewScenarioFromGlcp ? (
+              <AddFromGlcpButton
+                deal={selectedDeal}
+                uwAssumptions={uwAssumptions}
+                onPick={(uw) => onNewScenarioFromGlcp(selectedDeal, uw)}
+              />
+            ) : null
+          }
+        />
       ) : (
         <>
-          {uwAssumptions && (
-            <GlcpCompareCard deal={selectedDeal} uwAssumptions={uwAssumptions} />
+          {uwAssumptions && onNewScenarioFromGlcp && (
+            <div className="flex justify-end">
+              <AddFromGlcpButton
+                deal={selectedDeal}
+                uwAssumptions={uwAssumptions}
+                onPick={(uw) => onNewScenarioFromGlcp(selectedDeal, uw)}
+              />
+            </div>
           )}
           <ScenarioBar
             scenarios={scenarios}
@@ -318,19 +333,30 @@ function EmptyDealState() {
   );
 }
 
-function EmptyScenarioState({ dealName, onNew }: { dealName: string; onNew: () => void }) {
+function EmptyScenarioState({
+  dealName,
+  onNew,
+  extraAction,
+}: {
+  dealName: string;
+  onNew: () => void;
+  extraAction?: React.ReactNode;
+}) {
   return (
     <div className="flex flex-col items-center text-center py-12 px-6 bg-bg-elevated rounded-2xl shadow-soft">
       <p className="text-base font-semibold text-fg">No scenarios yet for {dealName}</p>
       <p className="text-sm text-fg-muted mt-1 max-w-md">
         Add your first scenario — it'll auto-fill from the deal's target rent, term, TI, and free rent.
       </p>
-      <button
-        onClick={onNew}
-        className="mt-4 inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-accent-fg bg-accent rounded-xl hover:bg-accent-hover transition-colors shadow-soft"
-      >
-        Add first scenario
-      </button>
+      <div className="mt-4 flex items-center gap-2">
+        <button
+          onClick={onNew}
+          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold text-accent-fg bg-accent rounded-xl hover:bg-accent-hover transition-colors shadow-soft"
+        >
+          Add first scenario
+        </button>
+        {extraAction}
+      </div>
     </div>
   );
 }
