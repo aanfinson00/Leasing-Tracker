@@ -29,13 +29,35 @@ export function GlcpCompareCard({ deal, uwAssumptions }: GlcpCompareCardProps) {
     const set = uwAssumptions.filter((u) => u.assumptionSet === '2H25 Reval UW');
     if (set.length === 0) return null;
 
-    // 1. Try project_uuid match
-    if (deal.projectUuid) {
-      const byUuid = set.find((u) => u.projectUuid === deal.projectUuid);
-      if (byUuid) return byUuid;
+    // 1. Exact space match — deal targets a specific space, GLCP row linked
+    //    to that same space. Highest fidelity, used when both ends know
+    //    about the same Space row.
+    if (deal.targetSpaceUuid) {
+      const bySpace = set.find((u) => u.spaceUuid === deal.targetSpaceUuid);
+      if (bySpace) return bySpace;
     }
 
-    // 2. Try normalized name match (deal.dealId text vs project_name_raw)
+    // 2. Project match — among rows for the same project, prefer the one
+    //    whose lease_sf is closest to the deal's target SF (better
+    //    apples-to-apples than just picking the first row).
+    const dealSF = deal.maxSF ?? deal.minSF ?? null;
+    if (deal.projectUuid) {
+      const inProject = set.filter((u) => u.projectUuid === deal.projectUuid);
+      if (inProject.length > 0) {
+        if (dealSF != null) {
+          let best = inProject[0];
+          let bestDelta = Math.abs((best.leaseSF ?? 0) - dealSF);
+          for (const u of inProject.slice(1)) {
+            const d = Math.abs((u.leaseSF ?? 0) - dealSF);
+            if (d < bestDelta) { best = u; bestDelta = d; }
+          }
+          return best;
+        }
+        return inProject[0];
+      }
+    }
+
+    // 3. Normalized name match (deal.dealId text vs project_name_raw)
     if (deal.dealId) {
       const normDealId = deal.dealId.toLowerCase().trim();
       const byCode = set.find(
@@ -44,7 +66,7 @@ export function GlcpCompareCard({ deal, uwAssumptions }: GlcpCompareCardProps) {
       if (byCode) return byCode;
     }
 
-    // 3. Try deal name fuzzy
+    // 4. Deal name fuzzy
     if (deal.dealName) {
       const normName = deal.dealName.toLowerCase().replace(/[^a-z0-9]/g, '');
       const byName = set.find((u) => {
@@ -110,7 +132,13 @@ export function GlcpCompareCard({ deal, uwAssumptions }: GlcpCompareCardProps) {
           </div>
         </div>
         <div className="text-[11px] text-fg-subtle">
-          Match by {deal.projectUuid && match.projectUuid === deal.projectUuid ? 'project UUID' : 'name'}
+          Match by {
+            (deal.targetSpaceUuid && match.spaceUuid === deal.targetSpaceUuid)
+              ? 'space'
+              : (deal.projectUuid && match.projectUuid === deal.projectUuid)
+                ? 'project'
+                : 'name'
+          }
         </div>
       </div>
 
