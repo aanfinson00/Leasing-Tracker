@@ -210,6 +210,40 @@ data.dispositionListingNotes = [
   } as any,
 ];
 
+// Projects + Spaces sheets — surfaced via the styled writer.
+data.projects = [
+  {
+    id: stubId(),
+    projectCode: '',
+    name: '',
+    address: null,
+    market: null,
+    submarket: null,
+    city: null,
+    county: null,
+    lat: null,
+    lng: null,
+    metadata: {},
+    createdAt: now,
+    updatedAt: now,
+  } as any,
+];
+data.spaces = [
+  {
+    id: stubId(),
+    buildingUuid: '',
+    code: null,
+    areaSF: null,
+    position: null,
+    bayIndex: null,
+    parentSpaceUuid: null,
+    occupied: false,
+    metadata: {},
+    createdAt: now,
+    updatedAt: now,
+  } as any,
+];
+
 const blob = buildWorkbookBlob(data);
 const buf = Buffer.from(await blob.arrayBuffer());
 writeFileSync(OUT, buf);

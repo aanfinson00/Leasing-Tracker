@@ -18,6 +18,8 @@ import type {
   DispositionListing,
   DispositionListingContact,
   DispositionListingNote,
+  Project,
+  Space,
   LeaseComp,
   SalesComp,
   OnboardingChecklist,
@@ -1236,6 +1238,9 @@ export interface LoadResult {
   dispositionListings: DispositionListing[];
   dispositionListingContacts: DispositionListingContact[];
   dispositionListingNotes: DispositionListingNote[];
+  // Phase 5 / 7 hierarchy entities — surfaced in Excel template for round-trip.
+  projects: Project[];
+  spaces: Space[];
 }
 
 export type FullDataSet = LoadResult;
@@ -1262,6 +1267,8 @@ export function emptyDataSet(): FullDataSet {
     dispositionListings: [],
     dispositionListingContacts: [],
     dispositionListingNotes: [],
+    projects: [],
+    spaces: [],
   };
 }
 
@@ -1429,6 +1436,11 @@ export function loadFromWorkbook(workbook: XLSX.WorkBook): LoadResult {
     dispositionListings,
     dispositionListingContacts,
     dispositionListingNotes,
+    // Projects + Spaces sheets are write-only in the template for now;
+    // importer keeps these empty so app-side state (loaded from Supabase)
+    // remains the source of truth.
+    projects: [],
+    spaces: [],
   };
 }
 
@@ -1562,6 +1574,8 @@ function buildWorkbook(
         dispositionListings: [],
         dispositionListingContacts: [],
         dispositionListingNotes: [],
+        projects: [],
+        spaces: [],
       }
     : dealsOrData;
 
@@ -1943,6 +1957,45 @@ function buildWorkbook(
       { wch: 22 },
     ];
     XLSX.utils.book_append_sheet(wb, wsAm, 'AM Pending');
+  }
+
+  // Phase 5 / 7 hierarchy: Projects + Spaces sheets for round-trip.
+  if (data.projects.length > 0) {
+    const pData = data.projects.map((p) => ({
+      'ID': p.id,
+      'Project Code': p.projectCode,
+      'Name': p.name,
+      'Address': p.address ?? '',
+      'City': p.city ?? '',
+      'County': p.county ?? '',
+      'Market': p.market ?? '',
+      'Submarket': p.submarket ?? '',
+      'Lat': p.lat ?? '',
+      'Lng': p.lng ?? '',
+      'Metadata (JSON)': p.metadata && Object.keys(p.metadata).length ? JSON.stringify(p.metadata) : '',
+      'Created At': p.createdAt,
+      'Updated At': p.updatedAt,
+    }));
+    const wsP = XLSX.utils.json_to_sheet(pData);
+    XLSX.utils.book_append_sheet(wb, wsP, 'Projects');
+  }
+
+  if (data.spaces.length > 0) {
+    const sData = data.spaces.map((s) => ({
+      'ID': s.id,
+      'Building UUID': s.buildingUuid,
+      'Code': s.code ?? '',
+      'Position': s.position ?? '',
+      'Area (SF)': s.areaSF ?? '',
+      'Bay Index': s.bayIndex ?? '',
+      'Parent Space UUID': s.parentSpaceUuid ?? '',
+      'Occupied': s.occupied ? 'Yes' : 'No',
+      'Metadata (JSON)': s.metadata && Object.keys(s.metadata).length ? JSON.stringify(s.metadata) : '',
+      'Created At': s.createdAt,
+      'Updated At': s.updatedAt,
+    }));
+    const wsSp = XLSX.utils.json_to_sheet(sData);
+    XLSX.utils.book_append_sheet(wb, wsSp, 'Spaces');
   }
 
   if (data.contacts.length > 0) {
