@@ -14,9 +14,8 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import type { ActivityEntry, Building, Deal, Project, RentRollRow, TenantRating } from '../types';
+import type { ActivityEntry, Building, Deal, Project, RentRollRow, Space, TenantRating } from '../types';
 import {
-  TenantRatingEnum,
   SPACE_ID_REGEX,
   SPACE_ID_FORMAT_HINT,
 } from '../types';
@@ -26,6 +25,7 @@ import { ActivityLog } from './ActivityLog';
 import { ProjectPicker } from './ProjectPicker';
 import { BuildingPicker } from './BuildingPicker';
 import { SpacePicker } from './SpacePicker';
+import { SpaceEditPopover } from './SpaceEditPopover';
 import { SplitSpaceModal } from './SplitSpaceModal';
 import { NewProjectModal } from './NewProjectModal';
 
@@ -36,6 +36,10 @@ interface RentRollDrawerProps {
   buildings: Building[];
   /** Projects loaded from the new projects table — used to resolve projectUuid on save. */
   projects: Project[];
+  /** Spaces loaded from the new spaces table — used by the SpaceEditPopover. */
+  spaces: Space[];
+  /** Persist a Space row (used by SpaceEditPopover). */
+  onUpsertSpace: (s: Space) => void;
   onClose: () => void;
   onSave: (row: RentRollRow) => void;
   onDelete: (id: string) => void;
@@ -55,7 +59,7 @@ type FormValues = {
   propertyType: string;
   buildingType: string;
   tenantName: string;
-  tenantRating: TenantRating | '';
+  tenantRating: '' | '1' | '2' | '3' | '4' | '5';
   occupied: 'Yes' | 'No';
   leasableSF: string;
   leaseStart: string;
@@ -126,6 +130,8 @@ export function RentRollDrawer({
   activities,
   buildings,
   projects,
+  spaces,
+  onUpsertSpace,
   onClose,
   onSave,
   onDelete,
@@ -199,7 +205,7 @@ export function RentRollDrawer({
         propertyType: toFormString(row.propertyType),
         buildingType: toFormString(row.buildingType),
         tenantName: toFormString(row.tenantName),
-        tenantRating: row.tenantRating ?? '',
+        tenantRating: row.tenantRating == null ? '' : (String(row.tenantRating) as FormValues['tenantRating']),
         occupied: row.occupied ? 'Yes' : 'No',
         leasableSF: toFormString(row.leasableSF),
         leaseStart: toFormString(row.leaseStart),
@@ -245,7 +251,7 @@ export function RentRollDrawer({
       propertyType: parseStr(v.propertyType),
       buildingType: parseStr(v.buildingType),
       tenantName: parseStr(v.tenantName),
-      tenantRating: v.tenantRating === '' ? null : v.tenantRating,
+      tenantRating: v.tenantRating === '' ? null : (Number(v.tenantRating) as TenantRating),
       occupied: v.occupied === 'Yes',
       uwBasis: row.uwBasis,
       leasableSF: parseNum(v.leasableSF),
@@ -373,15 +379,26 @@ export function RentRollDrawer({
                 </div>
                 <div>
                   <label className={labelClass}>Space</label>
-                  <SpacePicker
-                    buildings={buildings}
-                    buildingId={currentBuildingId}
-                    value={currentSpaceIdLive}
-                    onChange={(opt) => {
-                      setValue('spaceId', opt?.spaceId ?? '', { shouldDirty: true });
-                    }}
-                    onRequestSplit={handleSplitRequest}
-                  />
+                  <div className="flex items-stretch gap-1.5">
+                    <SpacePicker
+                      buildings={buildings}
+                      buildingId={currentBuildingId}
+                      value={currentSpaceIdLive}
+                      onChange={(opt) => {
+                        setValue('spaceId', opt?.spaceId ?? '', { shouldDirty: true });
+                      }}
+                      onRequestSplit={handleSplitRequest}
+                      className="flex-1"
+                    />
+                    <SpaceEditPopover
+                      space={
+                        spaces.find(
+                          (s) => s.buildingUuid === currentBuildingId && s.code === currentSpaceIdLive
+                        ) ?? null
+                      }
+                      onSave={onUpsertSpace}
+                    />
+                  </div>
                   <input
                     type="hidden"
                     {...register('spaceId', {
@@ -435,14 +452,14 @@ export function RentRollDrawer({
                   <input {...register('tenantName')} className={inputClass} />
                 </div>
                 <div>
-                  <label className={labelClass}>Credit Rating</label>
+                  <label className={labelClass}>Tenant Rating</label>
                   <select {...register('tenantRating')} className={inputClass}>
                     <option value="">—</option>
-                    {TenantRatingEnum.options.map((r) => (
-                      <option key={r} value={r}>
-                        {r}
-                      </option>
-                    ))}
+                    <option value="5">★★★★★ (5)</option>
+                    <option value="4">★★★★☆ (4)</option>
+                    <option value="3">★★★☆☆ (3)</option>
+                    <option value="2">★★☆☆☆ (2)</option>
+                    <option value="1">★☆☆☆☆ (1)</option>
                   </select>
                 </div>
                 <div>
