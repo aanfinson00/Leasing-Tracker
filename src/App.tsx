@@ -33,6 +33,7 @@ import type {
   Project,
   SalesComp,
   Space,
+  UwAssumption,
   OnboardingChecklist,
   OnboardingItem,
   PropertyTaxAppeal,
@@ -133,6 +134,7 @@ import { listAllBuildings, subscribeBuildings, upsertBuilding } from './lib/repo
 import { listProjects, subscribeProjects } from './lib/repo/projects';
 import { listAllSpaces, subscribeSpaces, upsertSpace } from './lib/repo/spaces';
 import { computeMissingSpaces } from './lib/spaces';
+import { listUwAssumptions } from './lib/repo/uwAssumptions';
 import {
   listPropertyTaxAppeals,
   upsertPropertyTaxAppeal,
@@ -250,6 +252,7 @@ function App() {
   const [buildings, setBuildings] = useState<Building[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [spaces, setSpaces] = useState<Space[]>([]);
+  const [uwAssumptions, setUwAssumptions] = useState<UwAssumption[]>([]);
   const [propertyTaxAppeals, setPropertyTaxAppeals] = useState<PropertyTaxAppeal[]>([]);
   const [amPendingItems, setAMPendingItems] = useState<AMPendingItem[]>([]);
   // CRM v1
@@ -382,7 +385,7 @@ function App() {
             crmContacts, crmLinks, crmNotes,
             acqTargets, acqLinks, acqNotes,
             dispoListings, dispoLinks, dispoNotes,
-            projs, allSpaces,
+            projs, allSpaces, uwa,
           ] = await Promise.all([
             listDeals(),
             listRentRoll(),
@@ -405,6 +408,7 @@ function App() {
             listDispositionListingNotes(),
             listProjects(),
             listAllSpaces(),
+            listUwAssumptions({ assumptionSet: '2H25 Reval UW' }),
           ]);
           setDeals(d);
           setFilteredDeals(d);
@@ -418,6 +422,7 @@ function App() {
           setBuildings(bldgs);
           setProjects(projs);
           setSpaces(allSpaces);
+          setUwAssumptions(uwa);
           setPropertyTaxAppeals(appeals);
           setAMPendingItems(amItems);
           setContacts(crmContacts);
@@ -1986,6 +1991,7 @@ function App() {
               deals={deals}
               scenarios={scenarios}
               selectedDealId={selectedUwDealId}
+              uwAssumptions={uwAssumptions}
               aId={scenarioAId}
               bId={scenarioBId}
               editingId={editingScenarioId}
@@ -2030,6 +2036,14 @@ function App() {
               devProjects={devProjects}
               acqTargets={acquisitionTargets}
               dispoListings={dispositionListings}
+              leaseComps={leaseComps}
+              salesComps={salesComps}
+              onSelectLeaseComp={(c) => showToast(
+                `Lease comp: ${c.tenantName || c.propertyName || c.id} — open the Comps tab to edit`
+              )}
+              onSelectSalesComp={(c) => showToast(
+                `Sales comp: ${c.propertyName || c.buyer || c.id} — open the Comps tab to edit`
+              )}
               onSelectDeal={(d) => setEditingDeal(d)}
               onSelectDevProject={(p) => setEditingDevProject(p)}
               onUpdateDevProjectCoords={handleUpdateDevProjectCoords}
@@ -2172,6 +2186,7 @@ function App() {
                     rows={filteredRentRoll}
                     prospectsBySpaceId={prospectsBySpaceId}
                     onboardingsByRentRollId={onboardingsByRentRollId}
+                    spaces={spaces}
                     onSelect={handleSelectRow}
                     onDelete={handleDeleteRow}
                     onStartProspect={handleStartProspect}

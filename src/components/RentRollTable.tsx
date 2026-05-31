@@ -9,13 +9,17 @@ import {
   type SortingState,
 } from '@tanstack/react-table';
 import { ArrowUpDown, ChevronUp, ChevronDown, Pencil, Trash2, Sparkles, UserPlus, ClipboardCheck } from 'lucide-react';
-import type { RentRollRow, Deal } from '../types';
+import type { RentRollRow, Deal, Space } from '../types';
 import { relativeTime } from '../lib/relative-time';
 
 interface RentRollTableProps {
   rows: RentRollRow[];
   prospectsBySpaceId: Map<string, Deal>;
   onboardingsByRentRollId: Set<string>;
+  /** Spaces table — when a row's spaceUuid (or building+code match) has
+   * a position set, the Space column renders "{building} — {position}"
+   * instead of the legacy text id. */
+  spaces?: Space[];
   onSelect: (row: RentRollRow) => void;
   onDelete: (id: string) => void;
   onStartProspect: (row: RentRollRow) => void;
@@ -52,6 +56,7 @@ export function RentRollTable({
   rows,
   prospectsBySpaceId,
   onboardingsByRentRollId,
+  spaces,
   onSelect,
   onDelete,
   onStartProspect,
@@ -59,6 +64,30 @@ export function RentRollTable({
 }: RentRollTableProps) {
   const [sorting, setSorting] = useState<SortingState>([]);
   const columnHelper = createColumnHelper<RentRollRow>();
+
+  // Index spaces by uuid + by (buildingUuid, code) for two-way lookup.
+  // Prefer the uuid match (post-Phase-3 rent_roll.space_uuid). Fall back
+  // to a (buildingId-as-uuid, spaceId-as-code) match for legacy rows.
+  const spaceByUuid = useMemo(() => {
+    const m = new Map<string, Space>();
+    for (const s of spaces ?? []) m.set(s.id, s);
+    return m;
+  }, [spaces]);
+  const spaceByBldgCode = useMemo(() => {
+    const m = new Map<string, Space>();
+    for (const s of spaces ?? []) {
+      if (s.code) m.set(`${s.buildingUuid}::${s.code}`, s);
+    }
+    return m;
+  }, [spaces]);
+
+  function resolveSpace(r: RentRollRow): Space | null {
+    if (r.spaceUuid) return spaceByUuid.get(r.spaceUuid) ?? null;
+    if (r.buildingId && r.spaceId) {
+      return spaceByBldgCode.get(`${r.buildingId}::${r.spaceId}`) ?? null;
+    }
+    return null;
+  }
 
   const columns = useMemo(
     () => [
@@ -85,15 +114,28 @@ export function RentRollTable({
         header: 'Space',
         cell: (info) => {
           const r = info.row.original;
-          const sub = [r.building, r.buildingType].filter(Boolean).join(' · ');
+          // If the matching Space row has a position set, render
+          // "{building} — {position}" as the primary label and the
+          // legacy id as the subtitle. Otherwise keep the legacy id
+          // as the primary label.
+          const sp = resolveSpace(r);
+          const hasPosition = sp && sp.position;
+          const primary = hasPosition
+            ? `${r.building || 'Building'} — ${sp!.position}`
+            : (info.getValue() || '–');
+          const sub = hasPosition
+            ? `${info.getValue() || sp!.code || ''}`
+            : [r.building, r.buildingType].filter(Boolean).join(' · ');
           return (
             <div className="flex flex-col min-w-0">
-              <span className="text-sm tabular-nums text-fg-muted whitespace-nowrap">{info.getValue() || '–'}</span>
+              <span className="text-sm tabular-nums text-fg-muted whitespace-nowrap" title={primary}>
+                {primary}
+              </span>
               {sub && <span className="text-xs text-fg-subtle mt-0.5 truncate">{sub}</span>}
             </div>
           );
         },
-        size: 140,
+        size: 180,
       }),
       columnHelper.accessor('tenantName', {
         header: 'Tenant',

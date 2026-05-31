@@ -8,7 +8,8 @@
 
 import { useEffect, useMemo, useRef } from 'react';
 import { Sparkles } from 'lucide-react';
-import type { Deal, Scenario } from '../../types';
+import type { Deal, Scenario, UwAssumption } from '../../types';
+import { GlcpCompareCard } from './GlcpCompareCard';
 import type {
   Globals,
   ScenarioInputs,
@@ -43,6 +44,10 @@ interface Props {
   onSaveScenario: (s: Scenario) => void;
   onDeleteScenario: (id: string) => void;
   onToast: (msg: string) => void;
+  /** 2H25 Reval UW assumption rows (GLCP). Optional — when present and
+   * a row matches the selected deal, the GlcpCompareCard renders above
+   * the scenario panels. */
+  uwAssumptions?: UwAssumption[];
 }
 
 const SAVE_DEBOUNCE_MS = 300;
@@ -63,6 +68,7 @@ export function UnderwriteView({
   onSaveScenario,
   onDeleteScenario,
   onToast,
+  uwAssumptions,
 }: Props) {
   const selectedDeal = useMemo(
     () => deals.find((d) => d.id === selectedDealId) ?? null,
@@ -200,9 +206,19 @@ export function UnderwriteView({
       {!selectedDeal ? (
         <EmptyDealState />
       ) : scenarios.length === 0 ? (
-        <EmptyScenarioState dealName={selectedDeal.dealName} onNew={() => onNewScenario(selectedDeal)} />
+        <>
+          {/* GLCP compare shows even before scenarios exist — gives the
+              user the reference targets to anchor their first scenario. */}
+          {uwAssumptions && (
+            <GlcpCompareCard deal={selectedDeal} uwAssumptions={uwAssumptions} />
+          )}
+          <EmptyScenarioState dealName={selectedDeal.dealName} onNew={() => onNewScenario(selectedDeal)} />
+        </>
       ) : (
         <>
+          {uwAssumptions && (
+            <GlcpCompareCard deal={selectedDeal} uwAssumptions={uwAssumptions} />
+          )}
           <ScenarioBar
             scenarios={scenarios}
             aId={aId}
