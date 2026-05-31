@@ -23,6 +23,8 @@ import type {
   DevelopmentProject,
   DevPhase,
   DispositionListing,
+  LeaseComp,
+  SalesComp,
 } from '../../types';
 import { ProjectDrawer } from './ProjectDrawer';
 import {
@@ -150,6 +152,10 @@ interface Props {
   dispoListings?: DispositionListing[];
   onSelectDispoListing?: (d: DispositionListing) => void;
   onUpdateDispoListingCoords?: (id: string, lat: number, lng: number) => void;
+  leaseComps?: LeaseComp[];
+  salesComps?: SalesComp[];
+  onSelectLeaseComp?: (c: LeaseComp) => void;
+  onSelectSalesComp?: (c: SalesComp) => void;
   mode?: MapMode;
 }
 
@@ -167,6 +173,10 @@ export function MapView({
   dispoListings = [],
   onSelectDispoListing,
   onUpdateDispoListingCoords,
+  leaseComps = [],
+  salesComps = [],
+  onSelectLeaseComp,
+  onSelectSalesComp,
   mode = 'all',
 }: Props) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -182,6 +192,7 @@ export function MapView({
     devProjects: boolean;
     acqTargets: boolean;
     dispoListings: boolean;
+    comps: boolean;
   }>(() => {
     try {
       const raw = localStorage.getItem('mapview-layer-filters');
@@ -193,11 +204,12 @@ export function MapView({
             devProjects: parsed.devProjects ?? false,
             acqTargets: parsed.acqTargets ?? false,
             dispoListings: parsed.dispoListings ?? false,
+            comps: parsed.comps ?? false,
           };
         }
       }
     } catch { /* fall through */ }
-    return { projects: true, devProjects: false, acqTargets: false, dispoListings: false };
+    return { projects: true, devProjects: false, acqTargets: false, dispoListings: false, comps: false };
   });
   const [filterPanelOpen, setFilterPanelOpen] = useState(false);
   useEffect(() => {
@@ -269,6 +281,26 @@ export function MapView({
           ),
     [dispoListings, mode, layerFilters.dispoListings]
   );
+  const pinnedLeaseComps = useMemo(
+    () =>
+      mode !== 'all' || !layerFilters.comps
+        ? []
+        : leaseComps.filter(
+            (c): c is LeaseComp & { lat: number; lng: number } =>
+              typeof c.lat === 'number' && typeof c.lng === 'number'
+          ),
+    [leaseComps, mode, layerFilters.comps]
+  );
+  const pinnedSalesComps = useMemo(
+    () =>
+      mode !== 'all' || !layerFilters.comps
+        ? []
+        : salesComps.filter(
+            (c): c is SalesComp & { lat: number; lng: number } =>
+              typeof c.lat === 'number' && typeof c.lng === 'number'
+          ),
+    [salesComps, mode, layerFilters.comps]
+  );
   const activeProject = activeProjectId ? projectsById.get(activeProjectId) ?? null : null;
   const placingProject = placingProjectId ? projectsById.get(placingProjectId) ?? null : null;
 
@@ -297,6 +329,10 @@ export function MapView({
   onSelectDispoRef.current = onSelectDispoListing;
   const onUpdateDispoRef = useRef(onUpdateDispoListingCoords);
   onUpdateDispoRef.current = onUpdateDispoListingCoords;
+  const onSelectLeaseCompRef = useRef(onSelectLeaseComp);
+  onSelectLeaseCompRef.current = onSelectLeaseComp;
+  const onSelectSalesCompRef = useRef(onSelectSalesComp);
+  onSelectSalesCompRef.current = onSelectSalesComp;
 
   const handleSelectProject = (id: string) => {
     setActiveProjectId(id);
@@ -655,6 +691,70 @@ export function MapView({
       existing.set(key, marker);
     }
 
+    // Comp markers (lease + sales). Small chip-style markers, not
+    // draggable (comps are reference data; their location is a property
+    // of the deal, not something to be moved on the map).
+    const makeCompEl = (color: string, label: string, tooltip: string) => {
+      const el = document.createElement('div');
+      el.style.cssText = `
+        display: inline-flex; align-items: center; gap: 4px;
+        padding: 3px 7px;
+        background: ${color}; color: #fff;
+        border: 1.5px solid rgba(0,0,0,0.25);
+        border-radius: 999px;
+        font: 600 10px/1.15 system-ui;
+        white-space: nowrap; cursor: pointer;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+      `;
+      el.textContent = label;
+      el.title = tooltip;
+      return el;
+    };
+    for (const c of pinnedLeaseComps) {
+      const key = `leaseComp:${c.id}`;
+      next.add(key);
+      const m = existing.get(key);
+      if (m) {
+        m.setLngLat([c.lng, c.lat]);
+        continue;
+      }
+      const label = c.tenantName || c.propertyName || 'Lease comp';
+      const tooltip = [c.propertyName, c.tenantName, c.baseRentPSF ? `$${c.baseRentPSF}/SF` : '']
+        .filter(Boolean).join(' · ');
+      const el = makeCompEl('#8b5cf6', `📋 ${label.slice(0, 22)}`, tooltip);
+      const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([c.lng, c.lat])
+        .addTo(map);
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectLeaseCompRef.current?.(c);
+      });
+      existing.set(key, marker);
+    }
+    for (const c of pinnedSalesComps) {
+      const key = `salesComp:${c.id}`;
+      next.add(key);
+      const m = existing.get(key);
+      if (m) {
+        m.setLngLat([c.lng, c.lat]);
+        continue;
+      }
+      const label = c.propertyName || c.buyer || 'Sales comp';
+      const tooltip = [c.propertyName, c.buyer, c.pricePSF ? `$${c.pricePSF}/SF` : '']
+        .filter(Boolean).join(' · ');
+      const el = makeCompEl('#14b8a6', `💰 ${label.slice(0, 22)}`, tooltip);
+      const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
+        .setLngLat([c.lng, c.lat])
+        .addTo(map);
+      el.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        onSelectSalesCompRef.current?.(c);
+      });
+      existing.set(key, marker);
+    }
+
     for (const [key, marker] of existing) {
       if (!next.has(key)) {
         marker.remove();
@@ -666,13 +766,17 @@ export function MapView({
       pinnedProjects.length +
       pinnedDevProjects.length +
       pinnedAcqTargets.length +
-      pinnedDispoListings.length;
+      pinnedDispoListings.length +
+      pinnedLeaseComps.length +
+      pinnedSalesComps.length;
     if (totalPinned > 0 && !hasFitted.current && !activeProjectIdRef.current) {
       const bounds = new mapboxgl.LngLatBounds();
       for (const p of pinnedProjects) bounds.extend([p.lng, p.lat]);
       for (const p of pinnedDevProjects) bounds.extend([p.lng, p.lat]);
       for (const a of pinnedAcqTargets) bounds.extend([a.lng, a.lat]);
       for (const d of pinnedDispoListings) bounds.extend([d.lng, d.lat]);
+      for (const c of pinnedLeaseComps) bounds.extend([c.lng, c.lat]);
+      for (const c of pinnedSalesComps) bounds.extend([c.lng, c.lat]);
       map.fitBounds(bounds, {
         padding: 80,
         maxZoom: totalPinned === 1 ? 12 : 8,
@@ -680,7 +784,7 @@ export function MapView({
       });
       hasFitted.current = true;
     }
-  }, [pinnedProjects, pinnedDevProjects, pinnedAcqTargets, pinnedDispoListings, placement]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pinnedProjects, pinnedDevProjects, pinnedAcqTargets, pinnedDispoListings, pinnedLeaseComps, pinnedSalesComps, placement]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const hasFitted = useRef(false);
 
@@ -1038,6 +1142,7 @@ export function MapView({
                       ['devProjects', 'Development pipeline'],
                       ['acqTargets', 'Acquisitions'],
                       ['dispoListings', 'Dispositions'],
+                      ['comps', 'Comps (lease + sales)'],
                     ] as const).map(([key, label]) => (
                       <label key={key} className="flex items-center gap-2 text-xs text-fg cursor-pointer">
                         <input

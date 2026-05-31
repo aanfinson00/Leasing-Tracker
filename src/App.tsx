@@ -2030,6 +2030,14 @@ function App() {
               devProjects={devProjects}
               acqTargets={acquisitionTargets}
               dispoListings={dispositionListings}
+              leaseComps={leaseComps}
+              salesComps={salesComps}
+              onSelectLeaseComp={(c) => showToast(
+                `Lease comp: ${c.tenantName || c.propertyName || c.id} — open the Comps tab to edit`
+              )}
+              onSelectSalesComp={(c) => showToast(
+                `Sales comp: ${c.propertyName || c.buyer || c.id} — open the Comps tab to edit`
+              )}
               onSelectDeal={(d) => setEditingDeal(d)}
               onSelectDevProject={(p) => setEditingDevProject(p)}
               onUpdateDevProjectCoords={handleUpdateDevProjectCoords}
@@ -2172,6 +2180,7 @@ function App() {
                     rows={filteredRentRoll}
                     prospectsBySpaceId={prospectsBySpaceId}
                     onboardingsByRentRollId={onboardingsByRentRollId}
+                    spaces={spaces}
                     onSelect={handleSelectRow}
                     onDelete={handleDeleteRow}
                     onStartProspect={handleStartProspect}
