@@ -1356,6 +1356,54 @@ function App() {
     writeThrough('create scenario', upsertScenario(newScenario));
   };
 
+  // Build a Scenario from a 2H25 Reval UW (GLCP) row. Inputs prefilled
+  // from the assumption: trended rent, term, free rent, TIs, escalations.
+  // Other fields fall back to DEFAULTS so the calc engine has everything.
+  // Name = "Reval: {Tenant}" (intentionally NOT the raw GLCP code).
+  const handleNewScenarioFromGlcp = (deal: Deal, uw: UwAssumption) => {
+    const today = new Date().toISOString().slice(0, 10);
+    const tenantLabel = uw.tenantName || uw.projectNameRaw || 'Reval';
+    const name = `Reval: ${tenantLabel}`;
+    const leaseSF = uw.leaseSF ?? deal.maxSF ?? deal.minSF ?? 100_000;
+    const inputs: ScenarioInputs = {
+      ...DEFAULT_INPUTS_BASE,
+      name,
+      // Audit trail: store the GLCP natural key in the scenario, but
+      // don't surface it in user-facing display.
+      dealCode: deal.dealId ?? '',
+      notes: `Loaded from 2H25 Reval UW assumptions${uw.tenantName ? ` (${uw.tenantName})` : ''}`,
+      projectSF: uw.projectSF ?? leaseSF,
+      buildingSF: uw.buildingSF ?? leaseSF,
+      proposedLeaseSF: leaseSF,
+      baseRatePSF: uw.trendedRentPSF ?? DEFAULT_INPUTS_BASE.baseRatePSF,
+      escalation: uw.rentEscalationsPct ?? DEFAULT_INPUTS_BASE.escalation,
+      tiAllowancePSF: uw.tisPSF ?? DEFAULT_INPUTS_BASE.tiAllowancePSF,
+      freeRentMonths: uw.freeRentMonths ?? DEFAULT_INPUTS_BASE.freeRentMonths,
+      leaseTermMonths: uw.leaseTermMonths ?? DEFAULT_INPUTS_BASE.leaseTermMonths,
+      lcLLRepPercent: uw.lcsPct ?? DEFAULT_INPUTS_BASE.lcLLRepPercent,
+      leaseCommencement: uw.startDate ?? today,
+      leaseExecutionDate: today,
+    };
+    const globals = { ...DEFAULT_GLOBALS };
+    const newScenario: Scenario = {
+      id: crypto.randomUUID(),
+      dealId: deal.id,
+      name,
+      inputs,
+      globals,
+      results: runScenario(inputs, globals),
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    setScenarios((prev) => [...prev, newScenario]);
+    // Auto-place in a vacant A or B slot so it's immediately comparable.
+    if (!scenarioAId) setScenarioAId(newScenario.id);
+    else if (!scenarioBId) setScenarioBId(newScenario.id);
+    setEditingScenarioId(newScenario.id);
+    writeThrough('create scenario from Reval UW', upsertScenario(newScenario));
+    showToast(`Loaded "${name}" as a scenario`);
+  };
+
   const handleDuplicateScenario = (id: string) => {
     const source = scenarios.find((s) => s.id === id);
     if (!source) return;
@@ -1992,6 +2040,7 @@ function App() {
               scenarios={scenarios}
               selectedDealId={selectedUwDealId}
               uwAssumptions={uwAssumptions}
+              onNewScenarioFromGlcp={handleNewScenarioFromGlcp}
               aId={scenarioAId}
               bId={scenarioBId}
               editingId={editingScenarioId}
