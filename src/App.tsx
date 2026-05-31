@@ -829,6 +829,7 @@ function App() {
     contacts, devProjectContacts, devProjectNotes,
     acquisitionTargets, acquisitionTargetContacts, acquisitionTargetNotes,
     dispositionListings, dispositionListingContacts, dispositionListingNotes,
+    projects, spaces,
   });
 
   const handleViewExport = async (viewName: string) => {

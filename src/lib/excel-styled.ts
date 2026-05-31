@@ -315,6 +315,68 @@ export async function buildStyledWorkbook(data: FullDataSet): Promise<ExcelJS.Wo
     })), 'FF64748B');
   }
 
+  // ── Projects sheet (top of hierarchy) ──
+  if (data.projects.length > 0) {
+    addStyledSheet(wb, 'Projects', [
+      { header: 'ID', key: 'id', width: 38 },
+      { header: 'Project Code', key: 'projectCode', width: 14 },
+      { header: 'Name', key: 'name', width: 24 },
+      { header: 'Address', key: 'address', width: 30 },
+      { header: 'City', key: 'city', width: 16 },
+      { header: 'County', key: 'county', width: 14 },
+      { header: 'Market', key: 'market', width: 16 },
+      { header: 'Submarket', key: 'submarket', width: 16 },
+      { header: 'Lat', key: 'lat', width: 12 },
+      { header: 'Lng', key: 'lng', width: 12 },
+      { header: 'Metadata (JSON)', key: 'metadata', width: 30 },
+      { header: 'Created At', key: 'createdAt', width: 22 },
+      { header: 'Updated At', key: 'updatedAt', width: 22 },
+    ], data.projects.map((p) => ({
+      id: p.id,
+      projectCode: p.projectCode,
+      name: p.name,
+      address: p.address,
+      city: p.city,
+      county: p.county,
+      market: p.market,
+      submarket: p.submarket,
+      lat: p.lat,
+      lng: p.lng,
+      metadata: p.metadata && Object.keys(p.metadata).length ? JSON.stringify(p.metadata) : '',
+      createdAt: p.createdAt,
+      updatedAt: p.updatedAt,
+    })), 'FFD4895A');
+  }
+
+  // ── Spaces sheet (leasable units within buildings) ──
+  if (data.spaces.length > 0) {
+    addStyledSheet(wb, 'Spaces', [
+      { header: 'ID', key: 'id', width: 38 },
+      { header: 'Building UUID', key: 'buildingUuid', width: 38 },
+      { header: 'Code', key: 'code', width: 18 },
+      { header: 'Position', key: 'position', width: 14 },
+      { header: 'Area (SF)', key: 'areaSF', width: 12, style: NUMBER_STYLE },
+      { header: 'Bay Index', key: 'bayIndex', width: 10, style: INT_STYLE },
+      { header: 'Parent Space UUID', key: 'parentSpaceUuid', width: 38 },
+      { header: 'Occupied', key: 'occupied', width: 10 },
+      { header: 'Metadata (JSON)', key: 'metadata', width: 30 },
+      { header: 'Created At', key: 'createdAt', width: 22 },
+      { header: 'Updated At', key: 'updatedAt', width: 22 },
+    ], data.spaces.map((s) => ({
+      id: s.id,
+      buildingUuid: s.buildingUuid,
+      code: s.code,
+      position: s.position,
+      areaSF: s.areaSF,
+      bayIndex: s.bayIndex,
+      parentSpaceUuid: s.parentSpaceUuid,
+      occupied: s.occupied ? 'Yes' : 'No',
+      metadata: s.metadata && Object.keys(s.metadata).length ? JSON.stringify(s.metadata) : '',
+      createdAt: s.createdAt,
+      updatedAt: s.updatedAt,
+    })), 'FF8B5CF6');
+  }
+
   if (data.devProjects.length > 0) {
     addStyledSheet(wb, 'Dev Projects', [
       { header: 'ID', key: 'id', width: 38 },
