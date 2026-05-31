@@ -374,23 +374,28 @@ const DiagramToolCall = () => (
 const DiagramToolGuide = () => {
   // Tool selection by intent
   const rows = [
+    { intent: 'List all projects (top of hierarchy)', tool: 'list_projects', role: 'read' },
+    { intent: 'Full project dossier (buildings + spaces + active deals + rent roll)', tool: 'get_project_summary', role: 'read' },
     { intent: 'Find a deal by name / tenant / broker', tool: 'list_deals', role: 'read' },
     { intent: 'Get a portfolio rollup (NRA, occupancy, exp.)', tool: 'portfolio_summary', role: 'read' },
     { intent: 'Search across all entities by name', tool: 'search', role: 'read' },
     { intent: 'See current tenants / vacant spaces', tool: 'list_tenants', role: 'read' },
     { intent: 'See full rent-roll with filters', tool: 'list_rent_roll', role: 'read' },
     { intent: 'List buildings on a project', tool: 'list_buildings', role: 'read' },
+    { intent: 'List leasable spaces (by building or project)', tool: 'list_spaces', role: 'read' },
     { intent: 'Pull lease comps for benchmarking', tool: 'list_lease_comps', role: 'read' },
     { intent: 'Pull sales comps for cap-rate research', tool: 'list_sales_comps', role: 'read' },
     { intent: 'See active development projects', tool: 'list_dev_projects', role: 'read' },
     { intent: 'See acquisition pipeline', tool: 'list_acquisitions', role: 'read' },
     { intent: 'See disposition pipeline', tool: 'list_dispositions', role: 'read' },
+    { intent: 'Pull 2H25 Reval UW assumptions for comparison', tool: 'list_uw_assumptions', role: 'read' },
     { intent: 'Look up a person (broker / attorney / vendor)', tool: 'find_contact', role: 'read' },
     { intent: 'Spawn a new prospect deal', tool: 'create_deal', role: 'write' },
     { intent: 'Update a deal (rent, term, status, etc.)', tool: 'update_deal', role: 'write' },
     { intent: 'Log a call / meeting / note to a deal', tool: 'add_activity_to_deal', role: 'write' },
     { intent: 'Patch a tenant / lease row', tool: 'update_tenant', role: 'write' },
     { intent: 'Patch a specific rent-roll row (lease end, TI, etc.)', tool: 'update_rent_roll_row', role: 'write' },
+    { intent: 'Set space position / area / metadata', tool: 'update_space', role: 'write' },
     { intent: 'Log a dev project update', tool: 'add_dev_project_note', role: 'write' },
     { intent: 'Add a new contact', tool: 'create_contact', role: 'write' },
   ];
@@ -677,7 +682,7 @@ const PageToolGuide = () => (
   <Page size="A4" style={s.page}>
     <Section num="3" title="Tool selection guide" />
     <Text style={s.p}>
-      19 tools total. You don't need to memorize them — Claude picks the right
+      24 tools total. You don't need to memorize them — Claude picks the right
       one based on what you ask. This table is for orientation.
     </Text>
     <DiagramToolGuide />
@@ -894,7 +899,7 @@ const PageGlossary = () => (
       </View>
       {[
         ['MCP', "Anthropic's open standard for letting Claude call external tools (e.g., our database)."],
-        ['MCP server', 'Deployed code at leasing-tracker-psi.vercel.app/api/mcp that exposes the 19 tools.'],
+        ['MCP server', 'Deployed code at leasing-tracker-psi.vercel.app/api/mcp that exposes the 24 tools.'],
         ['Tool', 'One named function the MCP exposes (e.g., list_deals, portfolio_summary).'],
         ['Bearer token', 'Your secret authentication credential. Format: Bearer <48-hex-chars>.'],
         ['Endpoint', 'The address of the MCP server (the Vercel URL above).'],
