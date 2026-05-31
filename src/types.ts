@@ -1510,6 +1510,7 @@ export const UwAssumptionSchema = z.object({
   assumptionSet: z.string().min(1),
   code: z.string().min(1),
   projectUuid: z.string().uuid().nullable().optional(),
+  spaceUuid: z.string().uuid().nullable().optional(),
   projectNameRaw: z.string().nullable().optional(),
   tenantName: z.string().nullable().optional(),
   buildingCode: z.string().nullable().optional(),
@@ -1534,6 +1535,7 @@ export const UwAssumptionSchema = z.object({
 }).transform((u) => ({
   ...u,
   projectUuid: u.projectUuid ?? null,
+  spaceUuid: u.spaceUuid ?? null,
   projectNameRaw: u.projectNameRaw ?? null,
   tenantName: u.tenantName ?? null,
   buildingCode: u.buildingCode ?? null,

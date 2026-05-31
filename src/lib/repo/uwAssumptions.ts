@@ -9,6 +9,7 @@ interface UwAssumptionRow {
   assumption_set: string;
   code: string;
   project_uuid: string | null;
+  space_uuid: string | null;
   project_name_raw: string | null;
   tenant_name: string | null;
   building_code: string | null;
@@ -41,6 +42,7 @@ function rowToUwAssumption(r: UwAssumptionRow): UwAssumption {
     assumptionSet: r.assumption_set,
     code: r.code,
     projectUuid: r.project_uuid,
+    spaceUuid: r.space_uuid,
     projectNameRaw: r.project_name_raw,
     tenantName: r.tenant_name,
     buildingCode: r.building_code,
