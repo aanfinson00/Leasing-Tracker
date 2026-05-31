@@ -203,6 +203,8 @@ export const RentRollRowSchema = z.object({
   securityDeposit: z.number().nullable().optional(),
   rentCommencementDate: z.string().nullable().optional(),
   cashflowJson: z.unknown().nullable().optional(),
+  // Last-updated timestamp (Postgres updated_at; ISO string).
+  updatedAt: z.string().nullable().optional(),
   // Free-form escape hatch.
   metadata: z.record(z.string(), z.unknown()).default({}),
 }).transform((r) => ({
@@ -242,6 +244,7 @@ export const RentRollRowSchema = z.object({
   securityDeposit: r.securityDeposit ?? null,
   rentCommencementDate: r.rentCommencementDate ?? null,
   cashflowJson: r.cashflowJson ?? null,
+  updatedAt: r.updatedAt ?? null,
 }));
 
 export type RentRollRow = z.infer<typeof RentRollRowSchema>;
@@ -284,6 +287,7 @@ export const defaultRentRollRow = (): RentRollRow => ({
   securityDeposit: null,
   rentCommencementDate: null,
   cashflowJson: null,
+  updatedAt: null,
   metadata: {},
 });
 
@@ -890,6 +894,10 @@ export const LeaseCompSchema = z.object({
   confidence: CompConfidenceEnum,
   confidential: z.boolean(),
 
+  // Geo — auto-populated by Mapbox geocode from buildingAddress; user can drag pin.
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+
   notes: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -917,6 +925,8 @@ export const LeaseCompSchema = z.object({
   options: c.options ?? null,
   source: c.source ?? null,
   sourceUrl: c.sourceUrl ?? null,
+  lat: c.lat ?? null,
+  lng: c.lng ?? null,
   notes: c.notes ?? null,
 }));
 
@@ -956,6 +966,10 @@ export const SalesCompSchema = z.object({
   confidence: CompConfidenceEnum,
   confidential: z.boolean(),
 
+  // Geo — auto-populated by Mapbox geocode from buildingAddress; user can drag pin.
+  lat: z.number().min(-90).max(90).nullable().optional(),
+  lng: z.number().min(-180).max(180).nullable().optional(),
+
   notes: z.string().nullable().optional(),
   createdAt: z.string(),
   updatedAt: z.string(),
@@ -979,6 +993,8 @@ export const SalesCompSchema = z.object({
   seller: c.seller ?? null,
   source: c.source ?? null,
   sourceUrl: c.sourceUrl ?? null,
+  lat: c.lat ?? null,
+  lng: c.lng ?? null,
   notes: c.notes ?? null,
 }));
 
