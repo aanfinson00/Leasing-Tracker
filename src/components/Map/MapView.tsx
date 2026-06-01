@@ -556,10 +556,9 @@ export function MapView({
       if (m) {
         m.setLngLat([p.lng, p.lat]);
         const el = m.getElement();
-        const labelEl = el.querySelector('[data-pin-label]');
-        if (labelEl) labelEl.textContent = projectPinLabel(p);
+        // Pin face is now icon-only; only the sublabel needs a refresh.
         const sub = el.querySelector('[data-pin-sublabel]');
-        if (sub) sub.textContent = `${p.deals.length} ${p.deals.length === 1 ? 'deal' : 'deals'}`;
+        if (sub) sub.textContent = `${p.name} · ${p.deals.length} ${p.deals.length === 1 ? 'deal' : 'deals'}`;
         m.setDraggable(!placementRef.current);
         continue;
       }
@@ -693,8 +692,13 @@ export function MapView({
 
     // Comp markers (lease + sales). Small chip-style markers, not
     // draggable (comps are reference data; their location is a property
-    // of the deal, not something to be moved on the map).
-    const makeCompEl = (color: string, label: string, tooltip: string) => {
+    // of the deal, not something to be moved on the map). Lucide icons
+    // for visual parity with the other pin types.
+    const COMP_ICONS = {
+      lease: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect width="8" height="4" x="8" y="2" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="M12 11h4"/><path d="M12 16h4"/><path d="M8 11h.01"/><path d="M8 16h.01"/></svg>',
+      sales: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="6"/><path d="M18.09 10.37A6 6 0 1 1 10.34 18"/><path d="M7 6h1v4"/><path d="m16.71 13.88.7.71-2.82 2.82"/></svg>',
+    };
+    const makeCompEl = (color: string, icon: 'lease' | 'sales', label: string, tooltip: string) => {
       const el = document.createElement('div');
       el.style.cssText = `
         display: inline-flex; align-items: center; gap: 4px;
@@ -706,7 +710,7 @@ export function MapView({
         white-space: nowrap; cursor: pointer;
         box-shadow: 0 1px 3px rgba(0,0,0,0.3);
       `;
-      el.textContent = label;
+      el.innerHTML = `${COMP_ICONS[icon]}<span>${label.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c] ?? c))}</span>`;
       el.title = tooltip;
       return el;
     };
@@ -721,7 +725,7 @@ export function MapView({
       const label = c.tenantName || c.propertyName || 'Lease comp';
       const tooltip = [c.propertyName, c.tenantName, c.baseRentPSF ? `$${c.baseRentPSF}/SF` : '']
         .filter(Boolean).join(' · ');
-      const el = makeCompEl('#8b5cf6', `📋 ${label.slice(0, 22)}`, tooltip);
+      const el = makeCompEl('#8b5cf6', 'lease', label.slice(0, 22), tooltip);
       const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
         .setLngLat([c.lng, c.lat])
         .addTo(map);
@@ -743,7 +747,7 @@ export function MapView({
       const label = c.propertyName || c.buyer || 'Sales comp';
       const tooltip = [c.propertyName, c.buyer, c.pricePSF ? `$${c.pricePSF}/SF` : '']
         .filter(Boolean).join(' · ');
-      const el = makeCompEl('#14b8a6', `💰 ${label.slice(0, 22)}`, tooltip);
+      const el = makeCompEl('#14b8a6', 'sales', label.slice(0, 22), tooltip);
       const marker = new mapboxgl.Marker({ element: el, anchor: 'bottom' })
         .setLngLat([c.lng, c.lat])
         .addTo(map);
@@ -1317,10 +1321,14 @@ function ensureBuildingsLayers(map: mapboxgl.Map) {
 }
 
 // ── Marker helpers ────────────────────────────────────────────────
+// Note: projectPinLabel removed — project pins now use a Building2 icon
+// per voice memo 2026-05-31 (Dumont Dr 10), with the project name in
+// the sublabel + tooltip instead of a 4-char abbreviation on the pin face.
 
-function projectPinLabel(p: Project): string {
-  return p.id.slice(0, 4);
-}
+// Lucide Building2 SVG — anchor icon for project pins per voice memo
+// 2026-05-31. Inline because the marker DOM is hand-built (no React).
+const BUILDING_SVG =
+  '<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/></svg>';
 
 function createProjectMarkerEl(p: Project): HTMLElement {
   const wrap = document.createElement('button');
@@ -1330,22 +1338,25 @@ function createProjectMarkerEl(p: Project): HTMLElement {
   wrap.title = `${p.name} (${p.id}) — ${p.deals.length} ${p.deals.length === 1 ? 'deal' : 'deals'}`;
   wrap.setAttribute('aria-label', `Open project ${p.name}`);
 
+  // Voice memo 2026-05-31: copper Parce color (the existing `accent`
+  // token) + Building2 icon. Project name moves to hover tooltip /
+  // sublabel; pin face is icon-only for a denser visual at glance.
   const pin = document.createElement('div');
   pin.className =
     'flex h-10 w-10 items-center justify-center rounded-full border-2 border-white ' +
-    'bg-accent text-[11px] font-semibold tabular-nums text-white shadow-lift transition ' +
+    'bg-accent text-white shadow-lift transition ' +
     'group-hover:scale-110 group-hover:bg-accent-hover';
-  const span = document.createElement('span');
-  span.dataset.pinLabel = '';
-  span.textContent = projectPinLabel(p);
-  pin.appendChild(span);
+  pin.innerHTML = BUILDING_SVG;
+  // Keep the data attribute so the marker-refresh path can find it.
+  pin.dataset.pinLabel = '';
   wrap.appendChild(pin);
 
   const sub = document.createElement('div');
   sub.dataset.pinSublabel = '';
   sub.className =
-    'mt-1 px-1.5 py-0.5 rounded-md bg-bg-elevated/90 text-[10px] font-medium text-fg shadow-soft pointer-events-none';
-  sub.textContent = `${p.deals.length} ${p.deals.length === 1 ? 'deal' : 'deals'}`;
+    'mt-1 px-1.5 py-0.5 rounded-md bg-bg-elevated/90 text-[10px] font-medium text-fg shadow-soft pointer-events-none whitespace-nowrap';
+  // Sublabel = project name (visible on map without hover).
+  sub.textContent = `${p.name} · ${p.deals.length} ${p.deals.length === 1 ? 'deal' : 'deals'}`;
   wrap.appendChild(sub);
 
   return wrap;

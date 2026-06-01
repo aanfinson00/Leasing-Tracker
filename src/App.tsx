@@ -214,6 +214,10 @@ import { CommandPalette } from './components/command-palette/CommandPalette';
 
 function App() {
   const [view, setView] = useState<View>('prospects');
+  // Deep-link state: when set, the next render of CompsView auto-opens
+  // the matching comp drawer (used by Master Map pin clicks).
+  const [pendingLeaseCompId, setPendingLeaseCompId] = useState<string | null>(null);
+  const [pendingSalesCompId, setPendingSalesCompId] = useState<string | null>(null);
   const [skillsOpen, setSkillsOpen] = useState(false);
   const [deals, setDeals] = useState<Deal[]>([]);
   const [filteredDeals, setFilteredDeals] = useState<Deal[]>([]);
@@ -2064,6 +2068,12 @@ function App() {
               onDeleteSalesComp={handleDeleteSalesComp}
               onExcelExport={() => handleViewExport('comps')}
               onExcelImport={(f) => handleViewImport('comps', f)}
+              pendingOpenLeaseCompId={pendingLeaseCompId}
+              pendingOpenSalesCompId={pendingSalesCompId}
+              onConsumePendingOpen={() => {
+                setPendingLeaseCompId(null);
+                setPendingSalesCompId(null);
+              }}
             />
           ) : view === 'contacts' ? (
             <ContactsView
@@ -2087,12 +2097,14 @@ function App() {
               dispoListings={dispositionListings}
               leaseComps={leaseComps}
               salesComps={salesComps}
-              onSelectLeaseComp={(c) => showToast(
-                `Lease comp: ${c.tenantName || c.propertyName || c.id} — open the Comps tab to edit`
-              )}
-              onSelectSalesComp={(c) => showToast(
-                `Sales comp: ${c.propertyName || c.buyer || c.id} — open the Comps tab to edit`
-              )}
+              onSelectLeaseComp={(c) => {
+                setPendingLeaseCompId(c.id);
+                setView('comps');
+              }}
+              onSelectSalesComp={(c) => {
+                setPendingSalesCompId(c.id);
+                setView('comps');
+              }}
               onSelectDeal={(d) => setEditingDeal(d)}
               onSelectDevProject={(p) => setEditingDevProject(p)}
               onUpdateDevProjectCoords={handleUpdateDevProjectCoords}
