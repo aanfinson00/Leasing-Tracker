@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Plus, Database, Search, ShieldCheck, ExternalLink, Landmark } from 'lucide-react';
 import type { LeaseComp, SalesComp } from '../../types';
 import { CompDrawer } from './CompDrawer';
@@ -16,6 +16,13 @@ interface CompsViewProps {
   onDeleteSalesComp: (id: string) => void;
   onExcelExport?: () => void;
   onExcelImport?: (file: File) => void;
+  /** When set, auto-opens the matching comp drawer once. The parent should
+   * clear this prop after opening to avoid re-opening on every re-render. */
+  pendingOpenLeaseCompId?: string | null;
+  pendingOpenSalesCompId?: string | null;
+  /** Fired after the matching comp is opened, so the parent can clear its
+   * pending* state. */
+  onConsumePendingOpen?: () => void;
 }
 
 type LeaseSortKey =
@@ -125,10 +132,35 @@ export function CompsView({
   onDeleteSalesComp,
   onExcelExport,
   onExcelImport,
+  pendingOpenLeaseCompId,
+  pendingOpenSalesCompId,
+  onConsumePendingOpen,
 }: CompsViewProps) {
   const [tab, setTab] = useState<CompTab>('lease');
   const [editingLease, setEditingLease] = useState<LeaseComp | null>(null);
   const [editingSale, setEditingSale] = useState<SalesComp | null>(null);
+
+  // Auto-open from a deep-link (e.g. comp pin click on Master Map).
+  useEffect(() => {
+    if (pendingOpenLeaseCompId) {
+      const c = comps.find((x) => x.id === pendingOpenLeaseCompId);
+      if (c) {
+        setTab('lease');
+        setEditingLease(c);
+        onConsumePendingOpen?.();
+      }
+    }
+  }, [pendingOpenLeaseCompId, comps, onConsumePendingOpen]);
+  useEffect(() => {
+    if (pendingOpenSalesCompId) {
+      const c = salesComps.find((x) => x.id === pendingOpenSalesCompId);
+      if (c) {
+        setTab('sales');
+        setEditingSale(c);
+        onConsumePendingOpen?.();
+      }
+    }
+  }, [pendingOpenSalesCompId, salesComps, onConsumePendingOpen]);
   const [search, setSearch] = useState('');
   const [marketFilter, setMarketFilter] = useState<string>('all');
 
