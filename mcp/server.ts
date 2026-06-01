@@ -97,6 +97,14 @@ import { expiringLeasesTool } from './tools/expiring-leases.js';
 import { listScenariosTool } from './tools/list-scenarios.js';
 import { getScenarioTool } from './tools/get-scenario.js';
 
+// Phase B — AM ops + comps + promote
+import { findComparableLeasesTool } from './tools/find-comparable-leases.js';
+import { listAmPendingItemsTool } from './tools/list-am-pending-items.js';
+import { updateAmPendingItemTool } from './tools/update-am-pending-item.js';
+import { listTaxAppealsTool } from './tools/list-tax-appeals.js';
+import { updateTaxAppealTool } from './tools/update-tax-appeal.js';
+import { promoteDealTool } from './tools/promote-deal.js';
+
 // All tools are registered here. The shape is a manual interface match —
 // not a base class — because each tool's args type is unique.
 // `requiredRole` tags the minimum role a caller's token must hold:
@@ -153,6 +161,13 @@ const TOOLS: Array<{
   { ...expiringLeasesTool, requiredRole: 'read' },
   { ...listScenariosTool, requiredRole: 'read' },
   { ...getScenarioTool, requiredRole: 'read' },
+  // Phase B — AM ops + comps + promote
+  { ...findComparableLeasesTool, requiredRole: 'read' },
+  { ...listAmPendingItemsTool, requiredRole: 'read' },
+  { ...updateAmPendingItemTool, requiredRole: 'write' },
+  { ...listTaxAppealsTool, requiredRole: 'read' },
+  { ...updateTaxAppealTool, requiredRole: 'write' },
+  { ...promoteDealTool, requiredRole: 'write' },
 ];
 
 export function buildServer(token: AuthedToken): Server {
