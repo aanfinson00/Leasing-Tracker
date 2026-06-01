@@ -36,7 +36,7 @@ interface BuildingSummaryRow {
 }
 
 interface ProjectedRentRollRow {
-  'Deal ID': string;
+  'Project Code': string;
   'Building': string;
   'Space ID': string;
   'Tenant Name': string;
@@ -91,7 +91,7 @@ export function buildSitePlanWorkbook(
   // Column names match Leasing-Tracker's rent_roll Excel import vocabulary
   // so users can fill in tenants and re-import once leases are signed.
   const rentRoll: ProjectedRentRollRow[] = buildings.map((b) => ({
-    'Deal ID': project.id,
+    'Project Code': project.id,
     'Building': b.name,
     'Space ID': `${project.projectName.slice(0, 24)}-${b.name}-S01`.replace(/\s+/g, '_'),
     'Tenant Name': '',
