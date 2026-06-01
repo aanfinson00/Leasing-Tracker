@@ -14,9 +14,12 @@ when the trigger phrases match.
 
 | Pattern | Shape | Examples |
 | --- | --- | --- |
-| **Watcher** | Read DB → analyze → report stale/at-risk items | `stale-prospect-flagger`, `lease-expiration-watcher`, `scenario-drift-watcher` |
-| **Intake** | Free-form input → extract → output structured fields | `prospect-intake`, `lease-abstract-from-pdf` |
-| **Composer** | Read DB + Gmail → draft an activity / email / update | `get-status-update`, `weekly-portfolio-digest` |
+| **Watcher** | Read DB → analyze → report stale/at-risk items | `stale-prospect-flagger`, `lease-expiration-watcher`, `scenario-drift-watcher`, `construction-followup-watcher`, `property-tax-appeal-watcher` |
+| **Intake** | Free-form input → extract → output structured fields | `prospect-intake`, `lease-abstract-from-pdf`, `property-tax-appeal-intake` |
+| **Composer** | Read DB + Gmail → draft an activity / email / update | `get-status-update`, `weekly-portfolio-digest`, `promote-deal-to-rent-roll` |
+| **Briefer** | Pull multi-source data → synthesize → save dated markdown | `leasing-pulse`, `am-monday`, `renewal-prep`, `deal-deep-dive` |
+
+Briefers auto-save dated markdown to `~/Library/Mobile Documents/com~apple~CloudDocs/Claude/{skill}-{...}-YYYY-MM-DD.md` so the user has a history of synthesized state.
 
 **Data access.** Skills query Supabase via the `mcp__claude_ai_Supabase__*`
 tools (project ref + tables live there). Read-only by default — only
