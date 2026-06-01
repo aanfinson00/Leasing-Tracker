@@ -238,16 +238,26 @@ export function RentRollDrawer({
       (pickedDealId && projects.find((p) => p.projectCode === pickedDealId)?.id) ||
       row.projectUuid ||
       null;
+    // Resolve spaceUuid by matching picked building UUID + spaceId text
+    // against spaces[]. Lights up "Building A — NE End" display in the
+    // RentRoll table and feeds future per-space MCP/reporting queries.
+    const pickedSpaceId = parseStr(v.spaceId);
+    const pickedBuildingId = parseStr(v.buildingId);
+    const resolvedSpaceUuid =
+      (pickedBuildingId && pickedSpaceId
+        ? spaces.find((s) => s.buildingUuid === pickedBuildingId && s.code === pickedSpaceId)?.id
+        : null) ||
+      row.spaceUuid ||
+      null;
     const updated: RentRollRow = {
       id: row.id,
       dealId: pickedDealId,
       dealName: parseStr(v.dealName),
       buildingId: parseStr(v.buildingId),
-      spaceId: parseStr(v.spaceId),
+      spaceId: pickedSpaceId,
       building: parseStr(v.building),
       projectUuid: resolvedProjectUuid,
-      // spaceUuid resolution requires the spaces table backfill; preserve for now.
-      spaceUuid: row.spaceUuid ?? null,
+      spaceUuid: resolvedSpaceUuid,
       market: parseStr(v.market),
       propertyType: parseStr(v.propertyType),
       buildingType: parseStr(v.buildingType),

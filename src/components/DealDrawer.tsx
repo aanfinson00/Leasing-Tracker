@@ -278,16 +278,25 @@ export function DealDrawer({
       (pickedDealId && projects.find((p) => p.projectCode === pickedDealId)?.id) ||
       deal.projectUuid ||
       null;
+    // Resolve targetSpaceUuid by matching the picked building UUID + spaceId
+    // text against the spaces table (code field). Lights up the GLCP "Match
+    // by space" path in the scenario picker. Falls back to existing value.
+    const pickedSpaceId = parseStr(values.spaceId);
+    const pickedBuildingId = parseStr(values.buildingId);
+    const resolvedTargetSpaceUuid =
+      (pickedBuildingId && pickedSpaceId
+        ? spaces.find((s) => s.buildingUuid === pickedBuildingId && s.code === pickedSpaceId)?.id
+        : null) ||
+      deal.targetSpaceUuid ||
+      null;
     const updated: Deal = {
       id: deal.id,
       dealName: values.dealName.trim(),
-      spaceId: parseStr(values.spaceId),
+      spaceId: pickedSpaceId,
       building: parseStr(values.building),
       dealId: pickedDealId,
       projectUuid: resolvedProjectUuid,
-      // targetSpaceUuid resolution requires the spaces table (currently empty
-      // pre-backfill); preserve whatever's on the deal until that lands.
-      targetSpaceUuid: deal.targetSpaceUuid ?? null,
+      targetSpaceUuid: resolvedTargetSpaceUuid,
       minSF: parseNum(values.minSF),
       maxSF: parseNum(values.maxSF) ?? parseNum(values.minSF),
       prospectTenant: parseStr(values.prospectTenant),
