@@ -84,6 +84,12 @@ import { listSpacesTool } from './tools/list-spaces.js';
 import { updateSpaceTool } from './tools/update-space.js';
 import { listUwAssumptionsTool } from './tools/list-uw-assumptions.js';
 
+// SharePoint integration (dormant until IT provisions MS_TENANT_ID +
+// MS_CLIENT_ID + MS_CLIENT_SECRET; see docs/SHAREPOINT_MCP_SETUP.md).
+import { listSharepointFilesTool } from './tools/list-sharepoint-files.js';
+import { readSharepointFileTool } from './tools/read-sharepoint-file.js';
+import { searchSharepointTool } from './tools/search-sharepoint.js';
+
 // All tools are registered here. The shape is a manual interface match —
 // not a base class — because each tool's args type is unique.
 // `requiredRole` tags the minimum role a caller's token must hold:
@@ -130,6 +136,10 @@ const TOOLS: Array<{
   { ...listSpacesTool, requiredRole: 'read' },
   { ...updateSpaceTool, requiredRole: 'write' },
   { ...listUwAssumptionsTool, requiredRole: 'read' },
+  // SharePoint (dormant until IT configures Vercel env vars)
+  { ...listSharepointFilesTool, requiredRole: 'read' },
+  { ...readSharepointFileTool, requiredRole: 'read' },
+  { ...searchSharepointTool, requiredRole: 'read' },
 ];
 
 export function buildServer(token: AuthedToken): Server {
