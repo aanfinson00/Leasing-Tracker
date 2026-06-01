@@ -90,6 +90,13 @@ import { listSharepointFilesTool } from './tools/list-sharepoint-files.js';
 import { readSharepointFileTool } from './tools/read-sharepoint-file.js';
 import { searchSharepointTool } from './tools/search-sharepoint.js';
 
+// Phase A — read surfaces
+import { listActivitiesTool } from './tools/list-activities.js';
+import { vacantSpacesTool } from './tools/vacant-spaces.js';
+import { expiringLeasesTool } from './tools/expiring-leases.js';
+import { listScenariosTool } from './tools/list-scenarios.js';
+import { getScenarioTool } from './tools/get-scenario.js';
+
 // All tools are registered here. The shape is a manual interface match —
 // not a base class — because each tool's args type is unique.
 // `requiredRole` tags the minimum role a caller's token must hold:
@@ -140,6 +147,12 @@ const TOOLS: Array<{
   { ...listSharepointFilesTool, requiredRole: 'read' },
   { ...readSharepointFileTool, requiredRole: 'read' },
   { ...searchSharepointTool, requiredRole: 'read' },
+  // Phase A — read surfaces
+  { ...listActivitiesTool, requiredRole: 'read' },
+  { ...vacantSpacesTool, requiredRole: 'read' },
+  { ...expiringLeasesTool, requiredRole: 'read' },
+  { ...listScenariosTool, requiredRole: 'read' },
+  { ...getScenarioTool, requiredRole: 'read' },
 ];
 
 export function buildServer(token: AuthedToken): Server {
