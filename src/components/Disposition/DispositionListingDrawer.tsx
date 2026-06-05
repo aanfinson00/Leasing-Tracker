@@ -267,6 +267,7 @@ export function DispositionListingDrawer({
       lat: listing.lat ?? null,
       lng: listing.lng ?? null,
       notes: parseStr(v.notes),
+      metadata: listing.metadata ?? {},
       createdAt: listing.createdAt,
       updatedAt: new Date().toISOString(),
     };

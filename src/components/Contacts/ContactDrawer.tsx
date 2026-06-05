@@ -210,6 +210,7 @@ export function ContactDrawer({
       phones: cleanedPhones,
       emails: cleanedEmails,
       notes: values.notes.trim() || null,
+      metadata: contact.metadata ?? {},
       createdAt: contact.createdAt,
       updatedAt: new Date().toISOString(),
     };

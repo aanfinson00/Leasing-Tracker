@@ -21,6 +21,7 @@ import type {
   DispositionListingContact,
   DispositionListingNote,
   LeaseComp,
+  MarketUpdate,
   SalesComp,
   OnboardingChecklist,
   Project,
@@ -349,6 +350,7 @@ export interface ScenarioRow {
   inputs: ScenarioInputs;
   globals: Globals;
   results: ScenarioResults | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -365,6 +367,7 @@ export const scenarioToRow = (
   inputs: s.inputs as ScenarioInputs,
   globals: s.globals as Globals,
   results: (s.results ?? null) as ScenarioResults | null,
+  metadata: s.metadata ?? {},
   created_at: s.createdAt,
   updated_at: s.updatedAt,
 });
@@ -376,6 +379,7 @@ export const rowToScenario = (r: ScenarioRow): Scenario => ({
   inputs: r.inputs,
   globals: r.globals,
   results: r.results,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -598,6 +602,7 @@ export interface DevelopmentProjectRow {
   lat: number | string | null;
   lng: number | string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -634,6 +639,7 @@ export const developmentProjectToRow = (
   lat: p.lat,
   lng: p.lng,
   notes: p.notes,
+  metadata: p.metadata ?? {},
   created_at: p.createdAt,
   updated_at: p.updatedAt,
 });
@@ -667,6 +673,7 @@ export const rowToDevelopmentProject = (
   lat: numOrNull(r.lat),
   lng: numOrNull(r.lng),
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -694,6 +701,7 @@ export interface PropertyTaxAppealRow {
   consultant_fee_pct: number | string | null;
   consultant_fee_dollar: number | string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -724,6 +732,7 @@ export const propertyTaxAppealToRow = (
   consultant_fee_pct: a.consultantFeePct,
   consultant_fee_dollar: a.consultantFeeDollar,
   notes: a.notes,
+  metadata: a.metadata ?? {},
   created_at: a.createdAt,
   updated_at: a.updatedAt,
 });
@@ -749,6 +758,7 @@ export const rowToPropertyTaxAppeal = (r: PropertyTaxAppealRow): PropertyTaxAppe
   consultantFeePct: numOrNull(r.consultant_fee_pct),
   consultantFeeDollar: numOrNull(r.consultant_fee_dollar),
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -784,6 +794,7 @@ export interface LeaseCompRow {
   lat: number | string | null;
   lng: number | string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -822,6 +833,7 @@ export const leaseCompToRow = (
   lat: c.lat,
   lng: c.lng,
   notes: c.notes,
+  metadata: c.metadata ?? {},
   created_at: c.createdAt,
   updated_at: c.updatedAt,
 });
@@ -855,6 +867,7 @@ export const rowToLeaseComp = (r: LeaseCompRow): LeaseComp => ({
   lat: numOrNull(r.lat),
   lng: numOrNull(r.lng),
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -886,6 +899,7 @@ export interface SalesCompRow {
   lat: number | string | null;
   lng: number | string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -920,6 +934,7 @@ export const salesCompToRow = (
   lat: c.lat,
   lng: c.lng,
   notes: c.notes,
+  metadata: c.metadata ?? {},
   created_at: c.createdAt,
   updated_at: c.updatedAt,
 });
@@ -949,6 +964,7 @@ export const rowToSalesComp = (r: SalesCompRow): SalesComp => ({
   lat: numOrNull(r.lat),
   lng: numOrNull(r.lng),
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -975,6 +991,7 @@ export interface AMPendingItemRow {
   sent_to_tab: string | null;
   sent_to_id: string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -1004,6 +1021,7 @@ export const amPendingItemToRow = (
   sent_to_tab: i.sentToTab,
   sent_to_id: i.sentToId,
   notes: i.notes,
+  metadata: i.metadata ?? {},
   created_at: i.createdAt,
   updated_at: i.updatedAt,
 });
@@ -1028,6 +1046,7 @@ export const rowToAMPendingItem = (r: AMPendingItemRow): AMPendingItem => ({
   sentToTab: r.sent_to_tab,
   sentToId: r.sent_to_id,
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -1044,6 +1063,7 @@ export interface ContactRow {
   phones: ContactChannel[];
   emails: ContactChannel[];
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -1061,6 +1081,7 @@ export const contactToRow = (c: Contact): Omit<ContactRow, 'created_at' | 'updat
   phones: c.phones,
   emails: c.emails,
   notes: c.notes,
+  metadata: c.metadata ?? {},
   created_at: c.createdAt,
   updated_at: c.updatedAt,
 });
@@ -1075,6 +1096,7 @@ export const rowToContact = (r: ContactRow): Contact => ({
   phones: Array.isArray(r.phones) ? r.phones : [],
   emails: Array.isArray(r.emails) ? r.emails : [],
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -1195,6 +1217,7 @@ export interface AcquisitionTargetRow {
   lat: number | string | null;
   lng: number | string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -1235,6 +1258,7 @@ export const acquisitionTargetToRow = (
   lat: a.lat,
   lng: a.lng,
   notes: a.notes,
+  metadata: a.metadata ?? {},
   created_at: a.createdAt,
   updated_at: a.updatedAt,
 });
@@ -1270,6 +1294,7 @@ export const rowToAcquisitionTarget = (r: AcquisitionTargetRow): AcquisitionTarg
   lat: numOrNull(r.lat),
   lng: numOrNull(r.lng),
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -1394,6 +1419,7 @@ export interface DispositionListingRow {
   lat: number | string | null;
   lng: number | string | null;
   notes: string | null;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -1436,6 +1462,7 @@ export const dispositionListingToRow = (
   lat: d.lat,
   lng: d.lng,
   notes: d.notes,
+  metadata: d.metadata ?? {},
   created_at: d.createdAt,
   updated_at: d.updatedAt,
 });
@@ -1473,6 +1500,7 @@ export const rowToDispositionListing = (r: DispositionListingRow): DispositionLi
   lat: numOrNull(r.lat),
   lng: numOrNull(r.lng),
   notes: r.notes,
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -1556,6 +1584,64 @@ export const rowToDispositionListingNote = (
   content: r.content,
   author: r.author,
   link: r.link,
+  createdAt: r.created_at,
+  updatedAt: r.updated_at,
+});
+
+// ── MarketUpdate ──────────────────────────────────────────────────
+
+export interface MarketUpdateRow {
+  id: string;
+  source: string;
+  observed_date: string;
+  title: string;
+  observation: string | null;
+  market: string | null;
+  submarket: string | null;
+  asset_type: string | null;
+  url: string | null;
+  attachment_link: string | null;
+  tags: string[];
+  metadata: Record<string, unknown>;
+  created_at: string;
+  updated_at: string;
+}
+
+export const marketUpdateToRow = (
+  u: MarketUpdate
+): Omit<MarketUpdateRow, 'created_at' | 'updated_at'> & {
+  created_at?: string;
+  updated_at?: string;
+} => ({
+  id: u.id,
+  source: u.source,
+  observed_date: u.observedDate,
+  title: u.title,
+  observation: u.observation,
+  market: u.market,
+  submarket: u.submarket,
+  asset_type: u.assetType,
+  url: u.url,
+  attachment_link: u.attachmentLink,
+  tags: u.tags,
+  metadata: u.metadata ?? {},
+  created_at: u.createdAt,
+  updated_at: u.updatedAt,
+});
+
+export const rowToMarketUpdate = (r: MarketUpdateRow): MarketUpdate => ({
+  id: r.id,
+  source: r.source,
+  observedDate: r.observed_date,
+  title: r.title,
+  observation: r.observation,
+  market: r.market,
+  submarket: r.submarket,
+  assetType: r.asset_type,
+  url: r.url,
+  attachmentLink: r.attachment_link,
+  tags: Array.isArray(r.tags) ? r.tags : [],
+  metadata: (r.metadata ?? {}) as Record<string, unknown>,
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });

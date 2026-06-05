@@ -436,6 +436,7 @@ export const ScenarioSchema = z.object({
   inputs: z.unknown(),
   globals: z.unknown(),
   results: z.unknown().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((s) => ({
@@ -721,6 +722,7 @@ export const DevelopmentProjectSchema = z.object({
   lng: z.number().min(-180).max(180).nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((p) => ({
@@ -811,6 +813,7 @@ export const PropertyTaxAppealSchema = z.object({
   consultantFeeDollar: z.number().min(0).nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((a) => ({
@@ -899,6 +902,7 @@ export const LeaseCompSchema = z.object({
   lng: z.number().min(-180).max(180).nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((c) => ({
@@ -971,6 +975,7 @@ export const SalesCompSchema = z.object({
   lng: z.number().min(-180).max(180).nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((c) => ({
@@ -1069,6 +1074,7 @@ export const AMPendingItemSchema = z.object({
   sentToId: z.string().nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((i) => ({
@@ -1133,6 +1139,7 @@ export const ContactSchema = z.object({
   emails: z.array(ContactChannelSchema).default([]),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((c) => ({
@@ -1288,6 +1295,7 @@ export const AcquisitionTargetSchema = z.object({
   lng: z.number().min(-180).max(180).nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((a) => ({
@@ -1426,6 +1434,7 @@ export const DispositionListingSchema = z.object({
   lng: z.number().min(-180).max(180).nullable().optional(),
 
   notes: z.string().nullable().optional(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
   createdAt: z.string(),
   updatedAt: z.string(),
 }).transform((d) => ({
@@ -1557,3 +1566,67 @@ export const UwAssumptionSchema = z.object({
 }));
 
 export type UwAssumption = z.infer<typeof UwAssumptionSchema>;
+
+// ──────────────────────────────────────────────────────────────────
+// Market Updates — external observations (cap-rate moves, tenant
+// news, broker report highlights, internal pulse notes). Each row is
+// one discrete observation. Tag memo-worthy items via
+// metadata.icHighlight=true + metadata.icNote so the future IC-memo
+// drafter can gather storyline material by project/market.
+// ──────────────────────────────────────────────────────────────────
+
+export const MarketUpdateSchema = z.object({
+  id: z.string().uuid(),
+
+  // Required attribution + timing
+  source: z.string().min(1, 'Source is required'),
+  observedDate: z.string().min(1, 'Observed date is required'),
+  title: z.string().min(1, 'Title is required'),
+
+  observation: z.string().nullable().optional(),
+
+  // Geo + asset scoping (all optional — sometimes a national rate move
+  // has no submarket; sometimes a tenant news item has no asset_type).
+  market: z.string().nullable().optional(),
+  submarket: z.string().nullable().optional(),
+  assetType: z.string().nullable().optional(),
+
+  url: z.string().nullable().optional(),
+  attachmentLink: z.string().nullable().optional(),
+
+  tags: z.array(z.string()).default([]),
+  metadata: z.record(z.string(), z.unknown()).default({}),
+
+  createdAt: z.string(),
+  updatedAt: z.string(),
+}).transform((u) => ({
+  ...u,
+  observation: u.observation ?? null,
+  market: u.market ?? null,
+  submarket: u.submarket ?? null,
+  assetType: u.assetType ?? null,
+  url: u.url ?? null,
+  attachmentLink: u.attachmentLink ?? null,
+}));
+
+export type MarketUpdate = z.infer<typeof MarketUpdateSchema>;
+
+export const defaultMarketUpdate = (): MarketUpdate => {
+  const now = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(),
+    source: '',
+    observedDate: now.slice(0, 10),
+    title: '',
+    observation: null,
+    market: null,
+    submarket: null,
+    assetType: null,
+    url: null,
+    attachmentLink: null,
+    tags: [],
+    metadata: {},
+    createdAt: now,
+    updatedAt: now,
+  };
+};

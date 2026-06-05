@@ -71,6 +71,7 @@ function newListingTemplate(): DispositionListing {
     lat: null,
     lng: null,
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };

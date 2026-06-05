@@ -157,6 +157,7 @@ export function TaxAppealDrawer({
       consultantFeePct: consultantPctPct != null ? consultantPctPct / 100 : null,
       consultantFeeDollar: parseNum(values.consultantFeeDollar),
       notes: parseStr(values.notes),
+      metadata: appeal.metadata ?? {},
       createdAt: appeal.createdAt,
       updatedAt: new Date().toISOString(),
     };

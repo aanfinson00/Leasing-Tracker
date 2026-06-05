@@ -50,6 +50,7 @@ function defaultAppeal(): PropertyTaxAppeal {
     consultantFeePct: null,
     consultantFeeDollar: null,
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };
@@ -77,6 +78,7 @@ function defaultAMItem(): AMPendingItem {
     sentToTab: null,
     sentToId: null,
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };

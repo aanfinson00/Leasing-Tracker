@@ -49,6 +49,9 @@ const argsSchema = z
     notes: z.string().nullable().optional(),
     currentSummary: z.string().nullable().optional(),
     sharepointUrl: z.string().nullable().optional(),
+    projectUuid: z.string().uuid().nullable().describe('FK to projects.id. Pass null to unlink.').optional(),
+    targetSpaceUuid: z.string().uuid().nullable().describe('FK to spaces.id — the specific space this deal targets. Pass null to unlink.').optional(),
+    metadata: z.record(z.string(), z.unknown()).describe('Shallow-merged into existing metadata (keys you omit stay). To clear a key, pass it explicitly as null.').optional(),
   })
   .strict();
 
@@ -76,6 +79,8 @@ const PATCH_MAP: Record<string, string> = {
   notes: 'notes',
   currentSummary: 'current_summary',
   sharepointUrl: 'sharepoint_url',
+  projectUuid: 'project_uuid',
+  targetSpaceUuid: 'target_space_uuid',
 };
 
 export const updateDealTool = {
@@ -91,12 +96,24 @@ export const updateDealTool = {
     for (const [camel, snake] of Object.entries(PATCH_MAP)) {
       if (camel in args) patch[snake] = (args as Record<string, unknown>)[camel];
     }
+
+    const sb = getServiceClient();
+
+    if (args.metadata !== undefined) {
+      const { data: existing, error: readErr } = await sb
+        .from('deals')
+        .select('metadata')
+        .eq('id', args.dealId)
+        .single();
+      if (readErr) throw new Error(`Read existing metadata failed: ${readErr.message}`);
+      patch.metadata = { ...(existing?.metadata ?? {}), ...args.metadata };
+    }
+
     if (Object.keys(patch).length === 0) {
       throw new Error('No patchable fields supplied — pass at least one field besides dealId.');
     }
     patch.last_updated = new Date().toISOString().slice(0, 10);
 
-    const sb = getServiceClient();
     const { data, error } = await sb
       .from('deals')
       .update(patch)

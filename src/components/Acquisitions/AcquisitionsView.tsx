@@ -66,6 +66,7 @@ function newTargetTemplate(): AcquisitionTarget {
     diligenceStatus: {},
     riskLevel: 'Medium',
     statusSummary: null,
+    metadata: {},
     lat: null,
     lng: null,
     notes: null,

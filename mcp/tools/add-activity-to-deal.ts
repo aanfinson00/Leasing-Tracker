@@ -34,9 +34,10 @@ type Args = z.infer<typeof argsSchema>;
 export const addActivityToDealTool = {
   name: 'add_activity_to_deal',
   description:
-    'Append an activity entry to a deal\'s journal. Use for call summaries, ' +
-    'meeting notes, email logs. For minor "what\'s the status now" fields, prefer ' +
-    'update_deal with the notes or currentSummary field instead.',
+    'DEPRECATED — prefer add_activity with parentType:"deal". Kept for backward ' +
+    'compatibility with existing skills. Appends an activity entry to a deal\'s ' +
+    'journal. For minor "what\'s the status now" fields, prefer update_deal with ' +
+    'the notes or currentSummary field instead.',
   inputSchema: toMcpInputSchema(argsSchema),
 
   async handler(args: Args, token: AuthedToken) {

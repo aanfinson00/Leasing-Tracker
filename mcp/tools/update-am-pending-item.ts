@@ -18,6 +18,8 @@ const argsSchema = z
     description: z.string().nullable().optional(),
     notes: z.string().nullable().optional(),
     link: z.string().nullable().optional(),
+    projectUuid: z.string().uuid().nullable().describe('FK to projects.id. Pass null to unlink.').optional(),
+    metadata: z.record(z.string(), z.unknown()).describe('Shallow-merged into existing metadata (keys you omit stay). To clear a key, pass it explicitly as null.').optional(),
   })
   .strict();
 
@@ -32,6 +34,7 @@ const MAP: Record<string, string> = {
   description: 'description',
   notes: 'notes',
   link: 'link',
+  projectUuid: 'project_uuid',
 };
 
 export const updateAmPendingItemTool = {
@@ -47,6 +50,19 @@ export const updateAmPendingItemTool = {
     for (const [key, col] of Object.entries(MAP)) {
       if (key in args) patch[col] = (args as Record<string, unknown>)[key];
     }
+
+    const sb = getServiceClient();
+
+    if (args.metadata !== undefined) {
+      const { data: existing, error: readErr } = await sb
+        .from('am_pending_items')
+        .select('metadata')
+        .eq('id', args.id)
+        .single();
+      if (readErr) throw new Error(`Read existing metadata failed: ${readErr.message}`);
+      patch.metadata = { ...(existing?.metadata ?? {}), ...args.metadata };
+    }
+
     if (Object.keys(patch).length === 1) {
       throw new Error('update_am_pending_item: no fields to update');
     }
@@ -54,7 +70,6 @@ export const updateAmPendingItemTool = {
     if (patch.status === 'Done' && !('completed_date' in patch)) {
       patch.completed_date = new Date().toISOString().slice(0, 10);
     }
-    const sb = getServiceClient();
     const { data, error } = await sb
       .from('am_pending_items')
       .update(patch)

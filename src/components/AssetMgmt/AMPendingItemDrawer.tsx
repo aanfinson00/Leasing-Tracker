@@ -153,6 +153,7 @@ export function AMPendingItemDrawer({
       sentToTab: item.sentToTab,
       sentToId: item.sentToId,
       notes: parseStr(v.notes),
+      metadata: item.metadata ?? {},
       createdAt: item.createdAt,
       updatedAt: new Date().toISOString(),
     };

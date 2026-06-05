@@ -57,6 +57,7 @@ import { listDealsTool } from './tools/list-deals.js';
 import { createDealTool } from './tools/create-deal.js';
 import { updateDealTool } from './tools/update-deal.js';
 import { addActivityToDealTool } from './tools/add-activity-to-deal.js';
+import { addActivityTool } from './tools/add-activity.js';
 
 // Session 3 — tenants / dev projects / contacts / acquisitions / dispositions
 import { listTenantsTool } from './tools/list-tenants.js';
@@ -86,9 +87,10 @@ import { listUwAssumptionsTool } from './tools/list-uw-assumptions.js';
 
 // SharePoint integration (dormant until IT provisions MS_TENANT_ID +
 // MS_CLIENT_ID + MS_CLIENT_SECRET; see docs/SHAREPOINT_MCP_SETUP.md).
-import { listSharepointFilesTool } from './tools/list-sharepoint-files.js';
-import { readSharepointFileTool } from './tools/read-sharepoint-file.js';
-import { searchSharepointTool } from './tools/search-sharepoint.js';
+// Imports intentionally removed to shrink Vercel cold-start bundle —
+// re-add `listSharepointFilesTool`, `readSharepointFileTool`,
+// `searchSharepointTool` from `./tools/{list,read,search}-sharepoint*.js`
+// once the env vars are provisioned.
 
 // Phase A — read surfaces
 import { listActivitiesTool } from './tools/list-activities.js';
@@ -104,6 +106,16 @@ import { updateAmPendingItemTool } from './tools/update-am-pending-item.js';
 import { listTaxAppealsTool } from './tools/list-tax-appeals.js';
 import { updateTaxAppealTool } from './tools/update-tax-appeal.js';
 import { promoteDealTool } from './tools/promote-deal.js';
+
+// Knowledge base — market observations for IC memo storyline assembly
+import { listMarketUpdatesTool } from './tools/list-market-updates.js';
+import { createMarketUpdateTool } from './tools/create-market-update.js';
+import { updateMarketUpdateTool } from './tools/update-market-update.js';
+
+// Knowledge base — semantic recall, memo material, portfolio cross-cuts
+import { findSimilarTool } from './tools/find-similar.js';
+import { gatherIcMemoMaterialTool } from './tools/gather-ic-memo-material.js';
+import { portfolioCrossCutTool } from './tools/portfolio-cross-cut.js';
 
 // All tools are registered here. The shape is a manual interface match —
 // not a base class — because each tool's args type is unique.
@@ -125,6 +137,7 @@ const TOOLS: Array<{
   { ...createDealTool, requiredRole: 'write' },
   { ...updateDealTool, requiredRole: 'write' },
   { ...addActivityToDealTool, requiredRole: 'write' },
+  { ...addActivityTool, requiredRole: 'write' },
   // Tenants
   { ...listTenantsTool, requiredRole: 'read' },
   { ...updateTenantTool, requiredRole: 'write' },
@@ -151,10 +164,7 @@ const TOOLS: Array<{
   { ...listSpacesTool, requiredRole: 'read' },
   { ...updateSpaceTool, requiredRole: 'write' },
   { ...listUwAssumptionsTool, requiredRole: 'read' },
-  // SharePoint (dormant until IT configures Vercel env vars)
-  { ...listSharepointFilesTool, requiredRole: 'read' },
-  { ...readSharepointFileTool, requiredRole: 'read' },
-  { ...searchSharepointTool, requiredRole: 'read' },
+  // SharePoint tools intentionally unregistered — see note at imports.
   // Phase A — read surfaces
   { ...listActivitiesTool, requiredRole: 'read' },
   { ...vacantSpacesTool, requiredRole: 'read' },
@@ -168,6 +178,14 @@ const TOOLS: Array<{
   { ...listTaxAppealsTool, requiredRole: 'read' },
   { ...updateTaxAppealTool, requiredRole: 'write' },
   { ...promoteDealTool, requiredRole: 'write' },
+  // Knowledge base — market observations
+  { ...listMarketUpdatesTool, requiredRole: 'read' },
+  { ...createMarketUpdateTool, requiredRole: 'write' },
+  { ...updateMarketUpdateTool, requiredRole: 'write' },
+  // Knowledge base — semantic recall + memo material + portfolio analytics
+  { ...findSimilarTool, requiredRole: 'read' },
+  { ...gatherIcMemoMaterialTool, requiredRole: 'read' },
+  { ...portfolioCrossCutTool, requiredRole: 'read' },
 ];
 
 export function buildServer(token: AuthedToken): Server {

@@ -24,6 +24,9 @@ const argsSchema = z
     startingAnnualRentPSF: z.number().nullable().optional(),
     currentSummary: z.string().nullable().optional(),
     notes: z.string().nullable().optional(),
+    projectUuid: z.string().uuid().nullable().describe('FK to projects.id. Pass null to unlink.').optional(),
+    spaceUuid: z.string().uuid().nullable().describe('FK to spaces.id — the specific space this lease occupies. Pass null to unlink.').optional(),
+    metadata: z.record(z.string(), z.unknown()).describe('Shallow-merged into existing metadata (keys you omit stay). To clear a key, pass it explicitly as null.').optional(),
   })
   .strict();
 
@@ -44,6 +47,8 @@ const MAP: Record<string, string> = {
   startingAnnualRentPSF: 'starting_annual_rent_psf',
   currentSummary: 'current_summary',
   notes: 'notes',
+  projectUuid: 'project_uuid',
+  spaceUuid: 'space_uuid',
 };
 
 export const updateRentRollRowTool = {
@@ -59,11 +64,23 @@ export const updateRentRollRowTool = {
     for (const [camel, snake] of Object.entries(MAP)) {
       if (camel in args) patch[snake] = (args as Record<string, unknown>)[camel];
     }
+
+    const sb = getServiceClient();
+
+    if (args.metadata !== undefined) {
+      const { data: existing, error: readErr } = await sb
+        .from('rent_roll')
+        .select('metadata')
+        .eq('id', args.id)
+        .single();
+      if (readErr) throw new Error(`Read existing metadata failed: ${readErr.message}`);
+      patch.metadata = { ...(existing?.metadata ?? {}), ...args.metadata };
+    }
+
     if (Object.keys(patch).length === 1) {
       throw new Error('update_rent_roll_row: no fields to update — pass at least one column');
     }
 
-    const sb = getServiceClient();
     const { data, error } = await sb
       .from('rent_roll')
       .update(patch)

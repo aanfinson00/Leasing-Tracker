@@ -65,6 +65,7 @@ function newProjectTemplate(): DevelopmentProject {
     lat: null,
     lng: null,
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };

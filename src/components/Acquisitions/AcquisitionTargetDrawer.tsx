@@ -270,6 +270,7 @@ export function AcquisitionTargetDrawer({
       lat: latLng.lat,
       lng: latLng.lng,
       notes: parseStr(v.notes),
+      metadata: target.metadata ?? {},
       createdAt: target.createdAt,
       updatedAt: new Date().toISOString(),
     };

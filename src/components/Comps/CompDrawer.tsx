@@ -175,6 +175,7 @@ export function CompDrawer({ comp, onClose, onSave, onDelete }: CompDrawerProps)
       lat: latLng.lat,
       lng: latLng.lng,
       notes: parseStr(v.notes),
+      metadata: comp.metadata ?? {},
       createdAt: comp.createdAt,
       updatedAt: new Date().toISOString(),
     };

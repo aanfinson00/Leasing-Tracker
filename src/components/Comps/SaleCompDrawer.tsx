@@ -159,6 +159,7 @@ export function SaleCompDrawer({ comp, onClose, onSave, onDelete }: SaleCompDraw
       lat: latLng.lat,
       lng: latLng.lng,
       notes: parseStr(v.notes),
+      metadata: comp.metadata ?? {},
       createdAt: comp.createdAt,
       updatedAt: new Date().toISOString(),
     };

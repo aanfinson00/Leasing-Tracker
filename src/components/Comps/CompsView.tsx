@@ -72,6 +72,7 @@ function newLeaseCompTemplate(): LeaseComp {
     lat: null,
     lng: null,
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };
@@ -104,6 +105,7 @@ function newSalesCompTemplate(): SalesComp {
     lat: null,
     lng: null,
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };

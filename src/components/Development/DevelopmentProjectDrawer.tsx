@@ -312,6 +312,7 @@ export function DevelopmentProjectDrawer({
       lng: project.lng ?? null,
       notes: parseStr(v.notes),
       siteSetterUrl: parseStr(v.siteSetterUrl),
+      metadata: project.metadata ?? {},
       createdAt: project.createdAt,
       updatedAt: new Date().toISOString(),
     };

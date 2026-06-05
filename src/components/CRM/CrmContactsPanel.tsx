@@ -46,6 +46,7 @@ function newContactTemplate(type: ContactType): Contact {
     phones: [],
     emails: [],
     notes: null,
+    metadata: {},
     createdAt: now,
     updatedAt: now,
   };

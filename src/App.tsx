@@ -30,6 +30,7 @@ import type {
   DispositionListingContact,
   DispositionListingNote,
   LeaseComp,
+  MarketUpdate,
   Project,
   SalesComp,
   Space,
@@ -154,6 +155,12 @@ import {
   subscribeContacts,
 } from './lib/repo/contacts';
 import {
+  listMarketUpdates,
+  upsertMarketUpdate,
+  deleteMarketUpdate as deleteMarketUpdateRow,
+  subscribeMarketUpdates,
+} from './lib/repo/marketUpdates';
+import {
   listDevProjectContacts,
   upsertDevProjectContact,
   deleteDevProjectContact as deleteDevProjectContactRow,
@@ -202,6 +209,7 @@ import { geocodeAddress } from './lib/geocode';
 import { applyGeoTags } from './lib/geo-tagger';
 import { CompsView } from './components/Comps/CompsView';
 import { ContactsView } from './components/Contacts/ContactsView';
+import { MarketView } from './components/Market/MarketView';
 import { AcquisitionsView } from './components/Acquisitions/AcquisitionsView';
 import { DispositionView } from './components/Disposition/DispositionView';
 import { MapView } from './components/Map/MapView';
@@ -259,6 +267,7 @@ function App() {
   const [uwAssumptions, setUwAssumptions] = useState<UwAssumption[]>([]);
   const [propertyTaxAppeals, setPropertyTaxAppeals] = useState<PropertyTaxAppeal[]>([]);
   const [amPendingItems, setAMPendingItems] = useState<AMPendingItem[]>([]);
+  const [marketUpdates, setMarketUpdates] = useState<MarketUpdate[]>([]);
   // CRM v1
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [devProjectContacts, setDevProjectContacts] = useState<DevProjectContact[]>([]);
@@ -389,7 +398,7 @@ function App() {
             crmContacts, crmLinks, crmNotes,
             acqTargets, acqLinks, acqNotes,
             dispoListings, dispoLinks, dispoNotes,
-            projs, allSpaces, uwa,
+            projs, allSpaces, uwa, mktUpdates,
           ] = await Promise.all([
             listDeals(),
             listRentRoll(),
@@ -413,6 +422,7 @@ function App() {
             listProjects(),
             listAllSpaces(),
             listUwAssumptions({ assumptionSet: '2H25 Reval UW' }),
+            listMarketUpdates(),
           ]);
           setDeals(d);
           setFilteredDeals(d);
@@ -429,6 +439,7 @@ function App() {
           setUwAssumptions(uwa);
           setPropertyTaxAppeals(appeals);
           setAMPendingItems(amItems);
+          setMarketUpdates(mktUpdates);
           setContacts(crmContacts);
           setDevProjectContacts(crmLinks);
           setDevProjectNotes(crmNotes);
@@ -633,6 +644,18 @@ function App() {
       onDelete: (id) =>
         setAMPendingItems((prev) => prev.filter((x) => x.id !== id)),
     });
+    const unsubMarketUpdates = subscribeMarketUpdates({
+      onUpsert: (u) =>
+        setMarketUpdates((prev) => {
+          const idx = prev.findIndex((x) => x.id === u.id);
+          if (idx === -1) return [...prev, u];
+          const next = prev.slice();
+          next[idx] = u;
+          return next;
+        }),
+      onDelete: (id) =>
+        setMarketUpdates((prev) => prev.filter((x) => x.id !== id)),
+    });
     const unsubCrmContacts = subscribeContacts({
       onUpsert: (c) =>
         setContacts((prev) => {
@@ -754,6 +777,7 @@ function App() {
       unsubSpaces();
       unsubAppeals();
       unsubAMItems();
+      unsubMarketUpdates();
       unsubCrmContacts();
       unsubCrmLinks();
       unsubCrmNotes();
@@ -1344,6 +1368,7 @@ function App() {
       inputs,
       globals,
       results: runScenario(inputs, globals),
+      metadata: {},
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -1396,6 +1421,7 @@ function App() {
       inputs,
       globals,
       results: runScenario(inputs, globals),
+      metadata: {},
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     };
@@ -1566,6 +1592,23 @@ function App() {
     };
     handleSaveAMPendingItem(updated);
     setView(targetView);
+  };
+
+  // ── Market handlers ─────────────────────────────────────────────
+  const handleSaveMarketUpdate = (updated: MarketUpdate) => {
+    setMarketUpdates((prev) => {
+      const idx = prev.findIndex((u) => u.id === updated.id);
+      if (idx === -1) return [...prev, updated];
+      const next = prev.slice();
+      next[idx] = updated;
+      return next;
+    });
+    writeThrough('save market update', upsertMarketUpdate(updated));
+  };
+
+  const handleDeleteMarketUpdate = (id: string) => {
+    setMarketUpdates((prev) => prev.filter((u) => u.id !== id));
+    writeThrough('delete market update', deleteMarketUpdateRow(id));
   };
 
   // ── CRM v1 handlers ─────────────────────────────────────────────
@@ -1822,6 +1865,8 @@ function App() {
           ? 'Lease Calculator'
           : view === 'comps'
             ? 'Comps Library'
+            : view === 'market'
+              ? 'Market'
             : view === 'contacts'
               ? 'Contacts'
               : view === 'map'
@@ -2074,6 +2119,12 @@ function App() {
                 setPendingLeaseCompId(null);
                 setPendingSalesCompId(null);
               }}
+            />
+          ) : view === 'market' ? (
+            <MarketView
+              marketUpdates={marketUpdates}
+              onSave={handleSaveMarketUpdate}
+              onDelete={handleDeleteMarketUpdate}
             />
           ) : view === 'contacts' ? (
             <ContactsView
